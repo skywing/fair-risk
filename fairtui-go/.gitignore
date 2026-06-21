@@ -1,0 +1,5 @@
+# build artifacts
+fairtui
+fairtui-arm64
+fairtui-amd64
+*.out

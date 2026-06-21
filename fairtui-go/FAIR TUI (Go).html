@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FAIR TUI · Go + Bubble Tea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#1e1e2e; --mantle:#181825; --crust:#11111b;
+    --surface0:#313244; --surface1:#45475a; --surface2:#585b70;
+    --overlay:#6c7086; --text:#cdd6f4; --subtext:#a6adc8;
+    --lavender:#b4befe; --blue:#89b4fa; --sapphire:#74c7ec; --teal:#94e2d5;
+    --green:#a6e3a1; --yellow:#f9e2af; --peach:#fab387; --maroon:#eba0ac;
+    --red:#f38ba8; --mauve:#cba6f7; --pink:#f5c2e7;
+    --mono:'JetBrains Mono', ui-monospace, Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--crust);color:var(--text);font-family:var(--mono);}
+  body{line-height:1.55;padding:48px 24px 96px;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1040px;margin:0 auto;}
+
+  .masthead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px;}
+  .logo{font-size:13px;font-weight:700;letter-spacing:.04em;color:var(--bg);background:var(--peach);padding:4px 10px;border-radius:4px;white-space:nowrap;}
+  h1{font-size:26px;font-weight:700;margin:0;letter-spacing:-.01em;white-space:nowrap;}
+  .tag{color:var(--subtext);font-size:14px;}
+  .lede{color:var(--subtext);font-size:15px;max-width:74ch;margin:14px 0 36px;}
+  .lede b{color:var(--text);font-weight:500;}
+
+  .term{
+    background:var(--bg);border:1px solid var(--surface1);border-radius:10px;
+    overflow:hidden;box-shadow:0 24px 60px -24px rgba(0,0,0,.7);margin-bottom:44px;
+  }
+  .term-bar{display:flex;align-items:center;gap:8px;padding:11px 14px;background:var(--mantle);border-bottom:1px solid var(--surface0);}
+  .dot{width:12px;height:12px;border-radius:50%;}
+  .dot.r{background:#f38ba8;} .dot.y{background:#f9e2af;} .dot.g{background:#a6e3a1;}
+  .term-title{margin-left:10px;color:var(--overlay);font-size:12px;}
+  .term-body{padding:0;overflow-x:auto;}
+  pre{margin:0;padding:18px 20px;font-size:12.5px;line-height:1.45;white-space:pre;}
+  .k{color:var(--overlay);} .accent{color:var(--peach);} .mv{color:var(--mauve);}
+  .bl{color:var(--blue);} .gr{color:var(--green);} .pe{color:var(--peach);}
+  .ma{color:var(--maroon);} .ye{color:var(--yellow);} .la{color:var(--lavender);}
+  .te{color:var(--teal);} .sub{color:var(--subtext);} .dim{color:var(--overlay);}
+  .pillbar{background:var(--mantle);color:var(--subtext);}
+  .active{background:var(--mauve);color:var(--bg);}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:44px;}
+  @media(max-width:760px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--bg);border:1px solid var(--surface0);border-radius:10px;padding:20px 22px;}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 14px;color:var(--peach);}
+  .card.alt h2{color:var(--blue);}
+  ol,ul{margin:0;padding-left:20px;} li{margin:7px 0;font-size:13.5px;color:var(--subtext);}
+  li b{color:var(--text);font-weight:500;}
+  code{background:var(--surface0);color:var(--green);padding:1.5px 6px;border-radius:4px;font-size:12.5px;}
+  .cmd{display:block;background:var(--crust);border:1px solid var(--surface0);border-left:2px solid var(--green);
+       border-radius:6px;padding:10px 14px;margin:10px 0;color:var(--text);font-size:13px;overflow-x:auto;}
+  .cmd .p{color:var(--overlay);user-select:none;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  td{padding:6px 10px;border-bottom:1px solid var(--surface0);vertical-align:top;}
+  td.key{white-space:nowrap;color:var(--peach);font-weight:500;width:1%;}
+  td.dsc{color:var(--subtext);}
+  kbd{background:var(--surface0);border:1px solid var(--surface1);border-bottom-width:2px;border-radius:4px;
+      padding:1px 7px;font-size:12px;color:var(--text);font-family:var(--mono);}
+
+  .sec-title{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--lavender);margin:0 0 16px;}
+  .block{margin-bottom:40px;}
+  .tree{font-size:12.5px;color:var(--subtext);}
+  .tree .f{color:var(--blue);} .tree .c{color:var(--overlay);}
+  .note{color:var(--overlay);font-size:12.5px;margin-top:10px;}
+  .foot{color:var(--overlay);font-size:12px;border-top:1px solid var(--surface0);padding-top:18px;margin-top:8px;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0;}
+  .chip{font-size:11.5px;color:var(--subtext);border:1px solid var(--surface1);border-radius:20px;padding:3px 11px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <span class="logo">◆ FAIR</span>
+    <h1>FAIR TUI</h1>
+    <span class="tag">· Go + Bubble Tea</span>
+  </div>
+  <p class="lede">
+    The FAIR cyber-risk quantifier, ported to <b>Go</b> with <b>Bubble Tea</b>, <b>Lip Gloss</b>, and
+    <b>Bubbles</b>. Define a loss scenario, calibrate PERT estimates, run a Monte&nbsp;Carlo simulation,
+    and read the output as Unicode charts — a loss-exceedance curve, annual-loss histogram,
+    sensitivity tornado, and a 4×4 risk heat-map — all in your terminal. The engine is
+    standard-library Go, and the whole thing <b>compiles to one static binary</b> — hand someone a
+    single file and it runs, no runtime to install.
+  </p>
+
+  <!-- terminal preview -->
+  <div class="term">
+    <div class="term-bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="term-title">./fairtui — 96×30</span>
+    </div>
+    <div class="term-body">
+<pre><span class="pillbar"> <span class="accent">◆ FAIR</span>  cyber risk quant    <span class="mv">insider-exfil-2026</span>  ·  CISO · L. Park  ·  <span class="te">14:22:51</span>   <span class="gr">● live</span> </span>
+<span class="pillbar"> <span class="active"> ◈ simulate </span> scenario  inputs  results  heatmap  communication  ↗ export             </span>
+<span class="dim">╭─ ◆ run monte carlo ───────╮ ╭─ ◇ annual loss distribution ──────────────────────╮</span>
+<span class="dim">│</span> iterations   <span class="gr">20,000</span>        <span class="dim">│ │</span> <span class="sub">histogram · annual loss (truncated p99)</span>            <span class="dim">│</span>
+<span class="dim">│</span> sampler      <span class="sub">PERT (Beta)</span>   <span class="dim">│ │</span> <span class="la">  ▁▂▃▅▆▇█▇▆▅▄▃▂▂▁▁         </span>                       <span class="dim">│</span>
+<span class="dim">│</span> p95 tail     <span class="pe">$4.80M</span>        <span class="dim">│ │</span> <span class="la">▁▃▅▇██████▇▆▅▄▃▃▂▂▁▁      </span>                       <span class="dim">│</span>
+<span class="dim">│</span> p(any loss)  <span class="ye">38.0%</span>         <span class="dim">│ │</span> <span class="k">$0      $1.6M       $4.9M</span>                        <span class="dim">│</span>
+<span class="dim">│</span> <span class="sub">distribution markers</span>      <span class="dim">│ │</span>                                                    <span class="dim">│</span>
+<span class="dim">│</span> p10          <span class="gr">$0</span>            <span class="dim">│ │</span> <span class="sub">loss exceedance curve · P(loss &gt; x)</span>               <span class="dim">│</span>
+<span class="dim">│</span> p50          <span class="bl">$0.78M</span>        <span class="dim">│ │</span> <span class="k">100%</span><span class="pe">⡏⠉⠒⠤⣀</span>                                       <span class="dim">│</span>
+<span class="dim">│</span> mean         <span class="la">$1.42M</span>        <span class="dim">│ │</span> <span class="k"> 50%</span><span class="pe">⡇    ⠉⠢⢄⡀</span>                                   <span class="dim">│</span>
+<span class="dim">│</span> p95          <span class="ma">$4.80M</span>        <span class="dim">│ │</span> <span class="k">  0%</span><span class="pe">⡇        ⠈⠉⠒⠤⢄⣀⣀</span>                           <span class="dim">│</span>
+<span class="dim">│</span> <span class="gr">[ ▶  run simulation ]</span>     <span class="dim">│ │</span>     <span class="gr">│</span>   <span class="bl">│</span>      <span class="la">│</span>       <span class="ma">│</span>                       <span class="dim">│</span>
+<span class="dim">│</span> <span class="te">▇▆▅▅▄▄▃▃▃▂▂▂▂▁▁▁</span> converge  <span class="dim">│ │</span>    <span class="gr">P10</span> <span class="bl">P50</span>   <span class="la">Mean</span>     <span class="ma">P95</span>                      <span class="dim">│</span>
+<span class="dim">│</span>                           <span class="dim">│ │</span>          <span class="sub">Loss Exceeded ($M)</span>                    <span class="dim">│</span>
+<span class="dim">╰───────────────────────────╯ ╰────────────────────────────────────────────────────╯</span>
+<span class="k"> <kbd style="font-size:11px">^R</kbd> run sim   <kbd style="font-size:11px">^T</kbd> theme   <kbd style="font-size:11px">1-7</kbd> tabs   <kbd style="font-size:11px">?</kbd> help     N=20,000  ALE=<span class="pe">$1.42M</span> </span></pre>
+    </div>
+  </div>
+
+  <!-- run instructions -->
+  <div class="grid">
+    <div class="card">
+      <h2>▸ Run it — easiest</h2>
+      <ol>
+        <li>Open the <b>fairtui-go</b> folder in Finder.</li>
+        <li>Double-click <code>run.command</code> — builds on first launch, then runs.</li>
+        <li>Needs <b>Go 1.21+</b> installed (<code>brew install go</code> or go.dev/dl).</li>
+        <li>If macOS blocks it: right-click → <b>Open</b> → confirm.</li>
+      </ol>
+      <p class="note">Double-click does nothing? Run once: <code>chmod +x run.command</code></p>
+    </div>
+    <div class="card alt">
+      <h2>▸ Run it — terminal</h2>
+      <span class="cmd"><span class="p">$ </span>cd fairtui-go</span>
+      <span class="cmd"><span class="p">$ </span>go run .</span>
+      <span class="cmd"><span class="p">$ </span><span class="p"># or a standalone binary:</span></span>
+      <span class="cmd"><span class="p">$ </span>./build.sh  &amp;&amp;  ./fairtui</span>
+      <p class="note">Cross-compile: <code>GOOS=linux GOARCH=amd64 go build .</code> — same for darwin/windows. iTerm2 + a Nerd Font render the braille charts most crisply.</p>
+    </div>
+  </div>
+
+  <!-- keybindings -->
+  <div class="block">
+    <p class="sec-title">Keybindings</p>
+    <table>
+      <tr><td class="key"><kbd>1</kbd>–<kbd>7</kbd></td><td class="dsc">jump to tab</td>
+          <td class="key"><kbd>ctrl</kbd>+<kbd>r</kbd></td><td class="dsc">run Monte Carlo simulation</td></tr>
+      <tr><td class="key"><kbd>tab</kbd></td><td class="dsc">next / previous tab</td>
+          <td class="key"><kbd>↑</kbd><kbd>↓</kbd></td><td class="dsc">inputs: select field · scroll elsewhere</td></tr>
+      <tr><td class="key"><kbd>ctrl</kbd>+<kbd>t</kbd></td><td class="dsc">cycle theme — Mocha · Frappé · Tokyo Night · Latte</td>
+          <td class="key"><kbd>←</kbd><kbd>→</kbd></td><td class="dsc">inputs: step the selected value</td></tr>
+      <tr><td class="key"><kbd>ctrl</kbd>+<kbd>e</kbd></td><td class="dsc">reset scenario to defaults</td>
+          <td class="key"><kbd>?</kbd></td><td class="dsc">help · <kbd>q</kbd> quit</td></tr>
+    </table>
+    <p class="note">Editable fields commit on <kbd>Enter</kbd>. In <b>Inputs</b>, type decimals or percentages
+    for frequency/vulnerability (<code>0.55</code> or <code>55%</code>) and money shorthand for magnitudes (<code>280k</code>, <code>1.4M</code>).</p>
+  </div>
+
+  <!-- tabs + structure -->
+  <div class="grid">
+    <div class="card">
+      <h2>▸ Seven tabs</h2>
+      <ul>
+        <li><b>Scenario</b> — asset, threat community, readiness checklist</li>
+        <li><b>Inputs</b> — PERT min/mode/max + live mini-distributions</li>
+        <li><b>Simulate</b> — Monte Carlo, convergence, histogram + LEC</li>
+        <li><b>Results</b> — ALE / VaR95, percentile ladder, ρ tornado</li>
+        <li><b>Heatmap</b> — 4×4 register grid + min/most-likely/max table</li>
+        <li><b>Communication</b> — CEO→analyst briefings, auto-filled</li>
+        <li><b>Export</b> — Markdown · JSON · CSV</li>
+      </ul>
+    </div>
+    <div class="card alt">
+      <h2>▸ What's in the package</h2>
+      <pre class="tree"><span class="f">fairtui-go/</span>
+  main.go            <span class="c"># tea.NewProgram</span>
+  go.mod
+  engine/            <span class="c"># PERT · Monte Carlo</span>
+  data/              <span class="c"># scenario · themes</span>
+  charts/            <span class="c"># LEC · histogram · heatmap</span>
+  content/           <span class="c"># comms · export</span>
+  ui/                <span class="c"># Bubble Tea model + views</span>
+  run.command        <span class="c"># macOS double-click</span>
+  build.sh           <span class="c"># standalone binary</span></pre>
+    </div>
+  </div>
+
+  <div class="foot">
+    The engine has no third-party dependencies — import <code>fairtui/engine</code> to run a simulation headless.
+    Only the UI layer uses Charm (<code>bubbletea</code> · <code>lipgloss</code> · <code>bubbles</code>). Builds to a single static binary.
+  </div>
+
+</div>
+</body>
+</html>

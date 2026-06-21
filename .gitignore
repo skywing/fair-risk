@@ -1,0 +1,52 @@
+# ── Go build artifacts ────────────────────────────────────────────────────────
+# Compiled binaries (the project builds to ./fairtui and cross-compiled variants)
+fairtui
+fairtui-arm64
+fairtui-amd64
+fairtui-mac-arm64
+fairtui-mac-intel
+fairtui-linux
+fairtui.exe
+
+# Generic compiled object / archive / binary outputs
+*.o
+*.a
+*.so
+*.exe
+*.dll
+*.dylib
+*.test
+*.out
+
+# Test & coverage output
+coverage.txt
+coverage.html
+*.cover
+profile.out
+
+# Go workspace file (machine-specific)
+go.work
+go.work.sum
+
+# Dependency vendor directory (we rely on the module cache instead)
+/vendor/
+
+# ── Local environment & secrets ───────────────────────────────────────────────
+.env
+.env.*
+*.local
+.claude/settings.local.json
+
+# ── Editor / IDE ───────────────────────────────────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ── OS cruft ───────────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+desktop.ini
