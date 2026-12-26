@@ -127,6 +127,7 @@ func (m Model) helpView() string {
 		{"ctrl+e", "reset inputs to the example estimates"},
 		{"scenario: ↑↓", "select · enter edit · ←→ horizon · space toggle"},
 		{"inputs: ↑↓", "select field · ←→ adjust · enter type"},
+		{"inputs: f", "current / future state · x twice removes future"},
 		{"?", "toggle this help"}, {"q / ctrl+c", "quit"},
 	}
 	var b strings.Builder
@@ -788,7 +789,7 @@ func (m Model) viewComms() string {
 	grid := m.foundationGrid(f)
 	foundation := m.panel("◆ foundation risk statement · canonical FAIR", intro+"\n\n"+grid, inner, pal["peach"])
 
-	cards := content.Cards(m.scenario, m.run, m.inputs)
+	cards := content.Cards(m.scenario, m.run, m.inputs, m.comparison())
 	blocks := []string{foundation}
 	for _, c := range cards {
 		accent := pal[c.Accent]
@@ -823,8 +824,8 @@ func (m Model) foundationGrid(f map[string]string) string {
 func (m Model) viewExport() string {
 	pal := m.pal()
 	inner := m.colInner(3)
-	md := m.gapRight(m.panel("◆ report · markdown", m.wrap(pal["text"], content.ExportMarkdown(m.scenario, m.inputs, m.run), inner), inner, pal["green"]))
-	js := m.gapRight(m.panel("◇ payload · JSON", m.wrap(pal["green"], content.ExportJSON(m.scenario, m.inputs, m.run), inner), inner, pal["blue"]))
+	md := m.gapRight(m.panel("◆ report · markdown", m.wrap(pal["text"], content.ExportMarkdown(m.scenario, m.inputs, m.run, m.comparison()), inner), inner, pal["green"]))
+	js := m.gapRight(m.panel("◇ payload · JSON", m.wrap(pal["green"], content.ExportJSON(m.scenario, m.inputs, m.run, m.comparison()), inner), inner, pal["blue"]))
 	csv := m.panel("◇ samples · CSV", m.wrap(pal["subtext"], content.ExportCSV(m.run), inner), inner, pal["mauve"])
 	return lipgloss.JoinHorizontal(lipgloss.Top, md, js, csv)
 }

@@ -53,7 +53,7 @@ func TestFoundation_WithRun(t *testing.T) {
 func TestCards_Count(t *testing.T) {
 	sc := data.DefaultScenario()
 	in := data.DefaultInputs()
-	cards := Cards(sc, nil, in)
+	cards := Cards(sc, nil, in, nil)
 	if len(cards) != 8 {
 		t.Errorf("Cards returned %d; want 8", len(cards))
 	}
@@ -62,7 +62,7 @@ func TestCards_Count(t *testing.T) {
 func TestCards_NoRun(t *testing.T) {
 	sc := data.DefaultScenario()
 	in := data.DefaultInputs()
-	cards := Cards(sc, nil, in)
+	cards := Cards(sc, nil, in, nil)
 	for _, c := range cards {
 		if c.Audience == "" {
 			t.Error("card has empty Audience")
@@ -80,7 +80,7 @@ func TestCards_WithRun(t *testing.T) {
 	sc := data.DefaultScenario()
 	in := data.DefaultInputs()
 	run := makeRun(10_000)
-	cards := Cards(sc, run, in)
+	cards := Cards(sc, run, in, nil)
 	if len(cards) != 8 {
 		t.Errorf("Cards with run returned %d; want 8", len(cards))
 	}
@@ -95,7 +95,7 @@ func TestCards_WithRun(t *testing.T) {
 
 func TestExportMarkdown_NoRun(t *testing.T) {
 	sc := data.DefaultScenario()
-	md := ExportMarkdown(sc, data.DefaultInputs(), nil)
+	md := ExportMarkdown(sc, data.DefaultInputs(), nil, nil)
 	if !strings.Contains(md, "# FAIR risk report") {
 		t.Error("markdown should have H1 header")
 	}
@@ -106,7 +106,7 @@ func TestExportMarkdown_NoRun(t *testing.T) {
 
 func TestExportMarkdown_WithRun(t *testing.T) {
 	sc := data.DefaultScenario()
-	md := ExportMarkdown(sc, data.DefaultInputs(), makeRun(1000))
+	md := ExportMarkdown(sc, data.DefaultInputs(), makeRun(1000), nil)
 	if !strings.Contains(md, "ALE") {
 		t.Error("markdown with run should contain ALE")
 	}
@@ -123,7 +123,7 @@ func TestExportMarkdown_WithRun(t *testing.T) {
 func TestExportJSON_Valid(t *testing.T) {
 	sc := data.DefaultScenario()
 	in := data.DefaultInputs()
-	s := ExportJSON(sc, in, nil)
+	s := ExportJSON(sc, in, nil, nil)
 	var obj map[string]interface{}
 	if err := json.Unmarshal([]byte(s), &obj); err != nil {
 		t.Errorf("ExportJSON returned invalid JSON: %v\n%s", err, s)
@@ -136,7 +136,7 @@ func TestExportJSON_Valid(t *testing.T) {
 func TestExportJSON_WithRun(t *testing.T) {
 	sc := data.DefaultScenario()
 	in := data.DefaultInputs()
-	s := ExportJSON(sc, in, makeRun(500))
+	s := ExportJSON(sc, in, makeRun(500), nil)
 	var obj map[string]interface{}
 	if err := json.Unmarshal([]byte(s), &obj); err != nil {
 		t.Errorf("ExportJSON (with run) returned invalid JSON: %v", err)

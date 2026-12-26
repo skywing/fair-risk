@@ -52,7 +52,7 @@ func Foundation(run *engine.RunResult) map[string]string {
 }
 
 // Cards returns the full set of communication cards.
-func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs) []Card {
+func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, cmp *Comparison) []Card {
 	f := Foundation(run)
 	ale, p50, p90, p95, stddev, pAny := f["ale"], f["p50"], f["p90"], f["p95"], f["stddev"], f["pAny"]
 	recordsM := fmt.Sprintf("%.1fM", float64(sc.Asset.Records)/1_000_000)
@@ -118,6 +118,10 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs) []Card {
 		director = fmt.Sprintf("Own the reduction plan for this scenario. Lowering the most likely Vulnerability from "+
 			"%.0f%% to %.0f%% would cut ALE by about %.0f%%, to %s. Review metrics monthly with Risk, and re-run "+
 			"this model quarterly with refreshed calibrated estimates.", vulnPct, target.Mode*100, cut*100, projected)
+	}
+
+	if cmp != nil {
+		directorMetric, director = directorPlan(*cmp)
 	}
 
 	return []Card{
@@ -199,7 +203,7 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs) []Card {
 
 // ── exports ──────────────────────────────────────────────────────────────────
 
-func ExportMarkdown(sc data.Scenario, in data.Inputs, run *engine.RunResult) string {
+func ExportMarkdown(sc data.Scenario, in data.Inputs, run *engine.RunResult, cmp *Comparison) string {
 	results := "_no simulation_"
 	if run != nil {
 		s := run.Stats
@@ -211,11 +215,11 @@ func ExportMarkdown(sc data.Scenario, in data.Inputs, run *engine.RunResult) str
 	if UsesExampleInputs(in) {
 		notice = "\n> " + ExampleNotice + "\n"
 	}
-	return fmt.Sprintf("# FAIR risk report\n## %s\n- horizon : %s\n- owner   : %s\n- asset   : %s\n%s\n## results (per year)\n%s\n",
-		sc.Name, sc.Horizon, sc.Owner, sc.Asset.Name, notice, results)
+	return fmt.Sprintf("# FAIR risk report\n## %s\n- horizon : %s\n- owner   : %s\n- asset   : %s\n%s\n## results (per year)\n%s\n%s",
+		sc.Name, sc.Horizon, sc.Owner, sc.Asset.Name, notice, results, comparisonMarkdown(cmp))
 }
 
-func ExportJSON(sc data.Scenario, in data.Inputs, run *engine.RunResult) string {
+func ExportJSON(sc data.Scenario, in data.Inputs, run *engine.RunResult, cmp *Comparison) string {
 	payload := map[string]interface{}{
 		"scenario":  sc,
 		"inputs":    in,
@@ -229,6 +233,9 @@ func ExportJSON(sc data.Scenario, in data.Inputs, run *engine.RunResult) string 
 		}
 	} else {
 		payload["results"] = nil
+	}
+	if cmp != nil {
+		payload["comparison"] = cmp
 	}
 	b, _ := json.MarshalIndent(payload, "", "  ")
 	return string(b)

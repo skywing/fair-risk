@@ -1,6 +1,9 @@
 package content
 
 import (
+	"fmt"
+	"math"
+
 	"fairtui/data"
 	"fairtui/engine"
 )
@@ -49,4 +52,47 @@ func (c Comparison) CutPercent() (pct float64, ok bool) {
 		return 0, false
 	}
 	return 100 * c.ALEReduction / c.Current.ALE, true
+}
+
+// Net names the outcome and gives its size: a plan that costs more than it
+// saves is a net cost.
+func (c Comparison) Net() (label string, amount float64) {
+	if c.NetBenefit < 0 {
+		return "net cost", -c.NetBenefit
+	}
+	return "net benefit", c.NetBenefit
+}
+
+func directorPlan(c Comparison) (metric, statement string) {
+	cur, fut := engine.FmtMoney(c.Current.ALE), engine.FmtMoney(c.Future.ALE)
+	effect := "would not change ALE (" + cur + ")"
+	if c.ALEReduction != 0 {
+		verb := "cut"
+		if c.ALEReduction < 0 {
+			verb = "raise"
+		}
+		by := ""
+		if pct, ok := c.CutPercent(); ok {
+			by = fmt.Sprintf(" by about %.0f%%", math.Abs(pct))
+		}
+		effect = fmt.Sprintf("would %s ALE%s, from %s to %s", verb, by, cur, fut)
+	}
+	label, amount := c.Net()
+	return cur + " → " + fut, fmt.Sprintf("Own the plan for this scenario. The planned control (%s) %s. "+
+		"At %s a year, that is a %s of %s a year. Review metrics monthly with Risk, and re-run this model "+
+		"quarterly with refreshed calibrated estimates.",
+		Or(c.Control, "not named"), effect, engine.FmtMoney(c.AnnualCost), label, engine.FmtMoney(amount))
+}
+
+func comparisonMarkdown(c *Comparison) string {
+	if c == nil {
+		return ""
+	}
+	label, amount := c.Net()
+	money := engine.FmtMoney
+	return fmt.Sprintf("\n## current vs future (per year)\n- control     : %s\n- ALE         : %s → %s\n"+
+		"- p95         : %s → %s\n- P(any loss) : %.0f%% → %.0f%%\n- cost        : %s\n- %-11s : %s\n",
+		Or(c.Control, "planned control"), money(c.Current.ALE), money(c.Future.ALE),
+		money(c.Current.P95), money(c.Future.P95), 100*c.Current.PAny, 100*c.Future.PAny,
+		money(c.AnnualCost), label, money(amount))
 }

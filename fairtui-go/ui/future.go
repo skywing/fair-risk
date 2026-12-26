@@ -176,9 +176,10 @@ func (m Model) comparisonPanel(inner int) string {
 	prob := func(p float64) string { return fmt.Sprintf("%.0f%%", pct(p)) }
 	money := engine.FmtMoney
 
-	outcome, color := "net benefit", pal["green"]
+	outcome, amount := c.Net()
+	color := pal["green"]
 	if c.NetBenefit < 0 {
-		outcome, color = "net cost", pal["red"]
+		color = pal["red"]
 	}
 	body := strings.Join([]string{
 		m.fg(pal["overlay"], padR("", 14)+padL("current", 10)+padL("future", 11)+"   change"),
@@ -186,7 +187,7 @@ func (m Model) comparisonPanel(inner int) string {
 		row("VaR95", money(c.Current.P95), money(c.Future.P95), signedMoney(c.Future.P95-c.Current.P95)),
 		row("P(any loss)", prob(c.Current.PAny), prob(c.Future.PAny), signed(pct(c.Future.PAny)-pct(c.Current.PAny), " pts")),
 		row("control cost", "", money(c.AnnualCost)+" / yr", ""),
-		m.fg(pal["subtext"], padR(outcome, 14)) + m.fgb(color, padL(money(math.Abs(c.NetBenefit))+" / yr", 21)),
+		m.fg(pal["subtext"], padR(outcome, 14)) + m.fgb(color, padL(money(amount)+" / yr", 21)),
 		m.wrap(pal["overlay"], "ALE here is calculated exactly, so it can differ slightly from the simulated ALE above.", inner-2),
 	}, "\n")
 	return m.panel(title, body, inner, pal["teal"])

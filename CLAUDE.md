@@ -43,7 +43,9 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 - `Record.ID` is the filename stem and never changes. It is separate from the user-editable `Scenario.ID`; renaming only changes `Name`.
 - An empty `activeID` means no scenario is loaded and makes `persistCmd` a no-op, so a deleted scenario isn't recreated by a later edit.
 - Editing inputs does not rerun the simulation. Results, and the ALE saved with the record, reflect the last run until `ctrl+r`.
-- `simDoneMsg` carries no scenario ID, so results are applied to whichever scenario is active when it arrives.
+- `simDoneMsg` carries the scenario ID and the inputs that were run. Results for a scenario that is no longer active are dropped.
+- A scenario can hold one planned future state (`Record.Future`, UI code in `ui/future.go`). On the Inputs tab, field access goes through `editedInputs()`, which returns the state being shown.
+- Take comparison figures only from `Model.comparison()`. It is nil when either state's inputs have changed since the run. Its ALE is exact (`engine.ExactALE`), so it differs slightly from the simulated ALE elsewhere.
 - Two different "registers": the Register tab lists saved scenarios from `store`, while the Heatmap tab shows the hardcoded sample rows from `data.Register()`.
 - `Scenario.Horizon` is display text only (the engine always simulates one year), and `Drivers` is persisted but never used in calculations.
 - `RunResult.Losses` is sorted ascending; `Percentile` and `Exceedance` rely on that. The engine uses the global, unseeded `math/rand`, so tests must assert ranges or tolerances rather than exact values.

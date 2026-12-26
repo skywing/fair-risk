@@ -73,7 +73,9 @@ Nerd Font renders the braille/block charts most crisply.
 | `tab` / `shift+tab` | next / previous tab |
 | `ctrl+r` | run Monte Carlo simulation |
 | `ctrl+t` | cycle color theme (Mocha · Frappé · Tokyo Night · Latte) |
-| `ctrl+e` | reset the active scenario's inputs to defaults |
+| `ctrl+e` | reset the inputs to defaults; on a future state, reset it to a copy of the current one |
+| `f` | (Inputs tab) switch between the current state and a planned future state |
+| `x` | (Inputs tab, future state) remove the future state; press twice to confirm |
 | `↑` / `↓` | (Inputs tab) select a field · scroll elsewhere |
 | `←` / `→` | (Inputs tab) step the selected value |
 | `enter` | (Inputs tab) type an exact value |
@@ -91,7 +93,7 @@ magnitudes (`280k`, `1.4M`).
 - **Scenario** — asset, threat community, horizon, readiness checklist.
 - **Inputs** — PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ, each with a live mini-distribution.
 - **Simulate** — run the Monte Carlo; watch convergence, then read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers.
-- **Results** — headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado.
+- **Results** — headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado. With a future state: ALE, VaR95 and P(any loss) for both states, the control's yearly cost, and the net benefit.
 - **Heatmap** — 4×4 frequency × impact register grid + a register table with min / most-likely / max / ALE per risk.
 - **Communication** — a foundation risk statement plus tailored briefings for CEO, CFO, COO, CIO, Director, Middle Management, Risk Analyst, and Control Owners.
 - **Export** — Markdown report, JSON payload, CSV sample.

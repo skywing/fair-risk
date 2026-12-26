@@ -1,7 +1,9 @@
 package content
 
 import (
+	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 
 	"fairtui/data"
@@ -66,4 +68,72 @@ func TestCompare_MissingParts(t *testing.T) {
 	if Compare(in, nil, plan, run) != nil || Compare(in, run, nil, run) != nil || Compare(in, run, plan, nil) != nil {
 		t.Error("Compare returned a result with a part missing")
 	}
+}
+
+func assertHas(t *testing.T, text string, want ...string) {
+	t.Helper()
+	for _, s := range want {
+		if !strings.Contains(text, s) {
+			t.Errorf("missing %q in\n%s", s, text)
+		}
+	}
+}
+
+func TestMarkdown_Comparison(t *testing.T) {
+	sc, in := data.DefaultScenario(), data.DefaultInputs()
+	assertHas(t, ExportMarkdown(sc, in, makeRun(10), exampleComparison(50_000)),
+		"## current vs future", "hardware keys", "$342.9k", "$261.0k", "$50.0k", "net benefit", "$31.9k")
+	assertHas(t, ExportMarkdown(sc, in, makeRun(10), exampleComparison(100_000)), "net cost", "$18.1k")
+	if md := ExportMarkdown(sc, in, makeRun(10), nil); strings.Contains(md, "current vs future") {
+		t.Error("report has a comparison without a future state")
+	}
+}
+
+func TestJSON_Comparison(t *testing.T) {
+	var got struct {
+		Comparison *Comparison `json:"comparison"`
+	}
+	sc, in, want := data.DefaultScenario(), data.DefaultInputs(), exampleComparison(50_000)
+	if err := json.Unmarshal([]byte(ExportJSON(sc, in, makeRun(10), want)), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Comparison == nil || *got.Comparison != *want {
+		t.Errorf("comparison = %+v, want %+v", got.Comparison, want)
+	}
+	if s := ExportJSON(sc, in, makeRun(10), nil); strings.Contains(s, "comparison") {
+		t.Error("payload has a comparison key without a future state")
+	}
+}
+
+func director(t *testing.T, c *Comparison) Card {
+	return card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), c), "Director")
+}
+
+func TestDirector_UsesPlan(t *testing.T) {
+	c := director(t, exampleComparison(50_000))
+	assertHas(t, c.Statement, "hardware keys", "cut", "24%", "$50.0k", "net benefit of $31.9k")
+	assertHas(t, c.MetricValue, "$342.9k → $261.0k")
+	if strings.Contains(c.Statement, "from 55% to 35%") {
+		t.Errorf("generic example shown beside a real plan: %s", c.Statement)
+	}
+}
+
+func TestDirector_PlanThatCostsMore(t *testing.T) {
+	assertHas(t, director(t, exampleComparison(100_000)).Statement, "net cost of $18.1k")
+
+	worse := examplePlan(0)
+	worse.Control = ""
+	worse.Inputs.Vuln.Mode = 0.75
+	run := &engine.RunResult{Stats: engine.Stats{N: 1}}
+	s := director(t, Compare(data.DefaultInputs(), run, worse, run)).Statement
+	assertHas(t, s, "The planned control", "raise")
+	if strings.Contains(s, "cut") {
+		t.Errorf("a plan that raises ALE is called a cut: %s", s)
+	}
+}
+
+func TestDirector_PlanWithNoEffect(t *testing.T) {
+	plan := &data.FutureState{Control: "policy", Inputs: data.DefaultInputs()}
+	run := &engine.RunResult{Stats: engine.Stats{N: 1}}
+	assertHas(t, director(t, Compare(data.DefaultInputs(), run, plan, run)).Statement, "would not change ALE")
 }

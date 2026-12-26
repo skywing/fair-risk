@@ -29,6 +29,7 @@ Each file has an H1, one paragraph, then `Sub-features`, `How to get to it (user
 - [Register](./register.md): create, search, open, rename, and delete scenarios.
 - [Scenario form](./scenario-form.md): edit text, horizon, tags, and readiness.
 - [Inputs](./inputs.md): edit and step the PERT estimates.
+- [Future state](./future-state.md): plan a control and compare it with the current state.
 - [Simulation and results](./simulation.md): run Monte Carlo and read Simulate and Results.
 - [Briefings and export](./briefings-export.md): Communication, Export, and Heatmap tabs.
 - [App shell](./app-shell.md): tab switching, themes, help, quit, relaunch.
