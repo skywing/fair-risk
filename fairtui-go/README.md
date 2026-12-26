@@ -73,7 +73,7 @@ Nerd Font renders the braille/block charts most crisply.
 | `tab` / `shift+tab` | next / previous tab |
 | `ctrl+r` | run Monte Carlo simulation |
 | `ctrl+t` | cycle color theme (Mocha · Frappé · Tokyo Night · Latte) |
-| `ctrl+e` | reset scenario to defaults |
+| `ctrl+e` | reset the active scenario's inputs to defaults |
 | `↑` / `↓` | (Inputs tab) select a field · scroll elsewhere |
 | `←` / `→` | (Inputs tab) step the selected value |
 | `enter` | (Inputs tab) type an exact value |

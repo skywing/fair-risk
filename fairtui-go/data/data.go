@@ -119,6 +119,16 @@ func DefaultScenario() Scenario {
 	}
 }
 
+// NewScenario is a blank scenario: only the readiness checklist is carried
+// over, with every item unticked.
+func NewScenario(id, name string) Scenario {
+	ready := DefaultScenario().Readiness
+	for i := range ready {
+		ready[i].OK = false
+	}
+	return Scenario{ID: id, Name: name, Horizon: "12 months", Readiness: ready}
+}
+
 func DefaultInputs() Inputs {
 	return Inputs{
 		TEF:       Factor{0.05, 0.25, 1.20, "Threat Event Frequency", "events/yr"},

@@ -124,7 +124,7 @@ func (m Model) helpView() string {
 		{"1 – 8", "jump to tab"}, {"tab / shift+tab", "next / prev tab"},
 		{"register: /", "search · n new · r rename · d delete · enter open"},
 		{"ctrl+r", "run Monte Carlo simulation"}, {"ctrl+t", "cycle color theme"},
-		{"ctrl+e", "reset scenario to defaults"},
+		{"ctrl+e", "reset inputs to the example estimates"},
 		{"scenario: ↑↓", "select · enter edit · ←→ horizon · space toggle"},
 		{"inputs: ↑↓", "select field · ←→ adjust · enter type"},
 		{"?", "toggle this help"}, {"q / ctrl+c", "quit"},
@@ -486,6 +486,9 @@ func (m Model) viewInputs() string {
 	lef := m.factorBlock(0, "tef", "Threat Event Frequency", "events/yr", "plain", inner) + "\n\n" +
 		m.factorBlock(1, "vuln", "Vulnerability", "P(loss|threat)", "plain", inner) + "\n\n" +
 		m.fg(pal["overlay"], "↑↓ select · ←→ step · enter type · 0.55 or 55%")
+	if content.UsesExampleInputs(m.inputs) {
+		lef += "\n" + m.wrap(pal["yellow"], content.ExampleNotice, inner-2)
+	}
 	lm := m.factorBlock(2, "primary", "Primary Loss", "USD/event", "money", inner) + "\n\n" +
 		m.factorBlock(3, "secondary", "Secondary Loss", "USD/event", "money", inner) + "\n\n" +
 		m.scalarRow(12, "P(secondary | loss)", fmtField(inputFields()[12], m.inputs.PSE)) + "\n" +
@@ -767,10 +770,13 @@ func (m Model) viewComms() string {
 	inner := m.width - 4
 	f := content.Foundation(m.run)
 	recordsM := fmt.Sprintf("%.1fM", float64(m.scenario.Asset.Records)/1_000_000)
-	intro := m.wrap(pal["text"], fmt.Sprintf("Over a %s horizon, a %s is expected to cause an annualized loss of %s "+
-		"from %s against %s (%s records). P(any loss) %s · VaR95 %s.",
-		m.scenario.Horizon, strings.ToLower(m.scenario.Threat.Community), f["ale"],
-		strings.ToLower(m.scenario.Name), m.scenario.Asset.Name, recordsM, f["pAny"], f["p95"]), inner)
+	intro := m.wrap(pal["text"], fmt.Sprintf("In an average year, %s is expected to lose %s to %s (threat: %s, %s records). "+
+		"In any given year: P(any loss) %s · VaR95 %s.",
+		content.Or(m.scenario.Asset.Name, "an unspecified asset"), f["ale"], strings.ToLower(m.scenario.Name),
+		strings.ToLower(content.Or(m.scenario.Threat.Community, "unspecified")), recordsM, f["pAny"], f["p95"]), inner)
+	if content.UsesExampleInputs(m.inputs) {
+		intro = m.fgb(pal["yellow"], content.ExampleNotice) + "\n\n" + intro
+	}
 	grid := m.foundationGrid(f)
 	foundation := m.panel("◆ foundation risk statement · canonical FAIR", intro+"\n\n"+grid, inner, pal["peach"])
 
@@ -809,7 +815,7 @@ func (m Model) foundationGrid(f map[string]string) string {
 func (m Model) viewExport() string {
 	pal := m.pal()
 	inner := m.colInner(3)
-	md := m.gapRight(m.panel("◆ report · markdown", m.wrap(pal["text"], content.ExportMarkdown(m.scenario, m.run), inner), inner, pal["green"]))
+	md := m.gapRight(m.panel("◆ report · markdown", m.wrap(pal["text"], content.ExportMarkdown(m.scenario, m.inputs, m.run), inner), inner, pal["green"]))
 	js := m.gapRight(m.panel("◇ payload · JSON", m.wrap(pal["green"], content.ExportJSON(m.scenario, m.inputs, m.run), inner), inner, pal["blue"]))
 	csv := m.panel("◇ samples · CSV", m.wrap(pal["subtext"], content.ExportCSV(m.run), inner), inner, pal["mauve"])
 	return lipgloss.JoinHorizontal(lipgloss.Top, md, js, csv)

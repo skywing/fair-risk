@@ -13,6 +13,20 @@ import (
 	"fairtui/engine"
 )
 
+// ExampleNotice labels output that rests on the untouched example estimates.
+const ExampleNotice = "Example estimates: replace the Inputs values before using these results."
+
+// UsesExampleInputs reports whether in is still the bundled example.
+func UsesExampleInputs(in data.Inputs) bool { return in == data.DefaultInputs() }
+
+// Or returns s, or fallback when s is blank.
+func Or(s, fallback string) string {
+	if strings.TrimSpace(s) == "" {
+		return fallback
+	}
+	return s
+}
+
 // Card is one audience-tailored risk briefing.
 type Card struct {
 	Audience, Role, Glyph, Accent string
@@ -42,10 +56,10 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs) []Card {
 	f := Foundation(run)
 	ale, p50, p90, p95, stddev, pAny := f["ale"], f["p50"], f["p90"], f["p95"], f["stddev"], f["pAny"]
 	recordsM := fmt.Sprintf("%.1fM", float64(sc.Asset.Records)/1_000_000)
-	threat := sc.Threat.Community
-	asset := sc.Asset.Name
-	regulated := strings.Join(sc.Asset.Regulated, ", ")
-	controls := sc.Threat.Controls
+	threat := Or(sc.Threat.Community, "An unspecified threat")
+	asset := Or(sc.Asset.Name, "an unspecified asset")
+	regulated := Or(strings.Join(sc.Asset.Regulated, ", "), "no recorded framework")
+	controls := Or(sc.Threat.Controls, "none recorded")
 	nameL := strings.ToLower(sc.Name)
 	aleNum := 0.0
 	nStr := "—"
@@ -61,66 +75,100 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs) []Card {
 	} else if aleNum >= 1_000_000 {
 		tier = "significant"
 	}
-	tefM, vulnM := in.TEF.Mode, in.Vuln.Mode
-	vulnPct := vulnM * 100
+	vulnPct := in.Vuln.Mode * 100
+	vulnMean := engine.PertMean(in.Vuln, in.Lambda)
+	lef := engine.PertMean(in.TEF, in.Lambda) * vulnMean
+
+	primary := engine.PertMean(in.Primary, in.Lambda)
+	secondary := in.PSE * engine.PertMean(in.Secondary, in.Lambda)
+	secShare := 0.0
+	if primary+secondary > 0 {
+		secShare = 100 * secondary / (primary + secondary)
+	}
+
+	coo := "Run a simulation to see the chance and size of a loss."
+	if run != nil {
+		coo = "No simulated year had a loss from this scenario."
+		if typical, ok := run.LossYearPercentile(50); ok {
+			severe, _ := run.LossYearPercentile(90)
+			coo = fmt.Sprintf("The chance of at least one loss event from %s in any given year is %s. A typical "+
+				"year with a loss costs %s in total, and 1 in 10 of those years costs %s or more. Exercise "+
+				"incident-response runbooks, comms templates, and notification pipelines this quarter.",
+				nameL, pAny, engine.FmtMoney(typical), engine.FmtMoney(severe))
+		}
+	}
+
+	// Mean loss scales with mean Vulnerability, so the effect of moving its mode
+	// is exact and needs no second simulation.
+	target := in.Vuln
+	target.Mode = max(target.Min, target.Mode-0.20)
+	cut := 0.0
+	if vulnMean > 0 {
+		cut = 1 - engine.PertMean(target, in.Lambda)/vulnMean
+	}
+	directorMetric := ale
+	director := fmt.Sprintf("Own the reduction plan for this scenario (ALE %s). The most likely Vulnerability is "+
+		"already at the bottom of its estimated range, so re-estimate the range before setting a target.", ale)
+	if cut > 0 {
+		projected := "—"
+		if run != nil {
+			projected = engine.FmtMoney(aleNum * (1 - cut))
+		}
+		directorMetric = ale + " → " + projected
+		director = fmt.Sprintf("Own the reduction plan for this scenario. Lowering the most likely Vulnerability from "+
+			"%.0f%% to %.0f%% would cut ALE by about %.0f%%, to %s. Review metrics monthly with Risk, and re-run "+
+			"this model quarterly with refreshed calibrated estimates.", vulnPct, target.Mode*100, cut*100, projected)
+	}
 
 	return []Card{
 		{
 			Audience: "C-Suite · Strategic", Role: "CEO", Glyph: "◆", Accent: "peach",
 			Concern: "business impact · brand · enterprise risk posture",
 			MetricLabel: "Annualized Loss Expectancy", MetricValue: ale,
-			Statement: fmt.Sprintf("Our exposure to %s is %s. Over the next %s, we expect an average of %s "+
-				"in annual loss from this scenario alone, with a 1-in-20 worst-case year reaching %s. This is the "+
-				"FAIR-quantified view that lets us decide — at the board level — how much risk we accept, transfer, "+
-				"or remediate.", nameL, tier, sc.Horizon, ale, p95),
+			Statement: fmt.Sprintf("Our exposure to %s is %s. We expect an average of %s in loss per year from this "+
+				"scenario alone, and 1 year in 20 reaches %s or more. This is the FAIR-quantified view that lets us "+
+				"decide — at the board level — how much risk we accept, transfer, or remediate.",
+				nameL, tier, ale, p95),
 		},
 		{
 			Audience: "C-Suite · Financial", Role: "CFO", Glyph: "$", Accent: "yellow",
 			Concern: "capital reserve · insurance · loss disclosure",
-			MetricLabel: "VaR 95% · loss reserve floor", MetricValue: p95,
-			Statement: fmt.Sprintf("Reserve at least %s against this scenario to cover a 95th-percentile year, "+
-				"with a working ALE estimate of %s (σ %s). Median outcome is %s; the right tail is driven by "+
-				"regulatory and secondary loss. Use %s–%s as the loss-transfer band when negotiating the cyber "+
-				"policy and as the threshold for material event disclosure.", p95, ale, stddev, p50, p95, p90),
+			MetricLabel: "VaR 95% · 1 year in 20", MetricValue: p95,
+			Statement: fmt.Sprintf("Plan for an average of %s per year (σ %s). 1 year in 10 reaches %s or more, and "+
+				"1 year in 20 reaches %s or more. Compare those two figures with the cyber policy's retention and "+
+				"limits. Secondary loss makes up about %.0f%% of the average cost of an event. These figures inform "+
+				"reserve and disclosure decisions; Finance and Legal set the thresholds.",
+				ale, stddev, p90, p95, secShare),
 		},
 		{
 			Audience: "C-Suite · Operational", Role: "COO", Glyph: "⚙", Accent: "teal",
 			Concern: "service continuity · response capacity · customer trust",
-			MetricLabel: "P(any loss in horizon)", MetricValue: pAny,
-			Statement: fmt.Sprintf("There is a %s chance we will experience at least one %s event in the next %s. "+
-				"When it happens, expect a typical operational drag of %s (response, customer notification, "+
-				"productivity) — escalating to %s if regulators or class-action plaintiffs engage. Ensure "+
-				"incident-response runbooks, comms templates, and notification pipelines are exercised this quarter.",
-				pAny, nameL, sc.Horizon, p50, p90),
+			MetricLabel: "P(any loss in a year)", MetricValue: pAny,
+			Statement: coo,
 		},
 		{
 			Audience: "C-Suite · Technical", Role: "CIO", Glyph: "◆", Accent: "blue",
 			Concern: "controls · detection · technical mitigation",
-			MetricLabel: "TEF × Vuln (mode)", MetricValue: fmt.Sprintf("%.2f loss-events/yr", tefM*vulnM),
-			Statement: fmt.Sprintf("%s is the modeled actor against %s. Current control stack — %s — produces a "+
-				"modeled vulnerability of %.0f%% per threat event, for ~%.2f loss events/yr. Highest-leverage moves: "+
-				"tighten DLP egress, expand UEBA coverage to the PII tier, and shorten privileged-access TTL.",
-				threat, asset, controls, vulnPct, tefM*vulnM),
+			MetricLabel: "mean loss event frequency", MetricValue: fmt.Sprintf("%.2f loss-events/yr", lef),
+			Statement: fmt.Sprintf("%s is the modeled actor against %s. Current controls: %s. The most likely "+
+				"estimate is that %.0f%% of threat events become losses, for an average of ~%.2f loss events/yr. "+
+				"To compare control options, re-estimate Vulnerability or Threat Event Frequency with each one in place.",
+				threat, asset, controls, vulnPct, lef),
 		},
 		{
 			Audience: "One level down · Directors / VPs", Role: "Director · Sec / Risk / IT", Glyph: "▸", Accent: "mauve",
 			Concern: "accountability · roadmap · quarterly delivery",
-			MetricLabel: "ALE · target reduction", MetricValue: ale + " → 50%",
-			Statement: fmt.Sprintf("Own the reduction plan for this scenario: target a 50%% cut in ALE (from %s) "+
-				"within two quarters. Specifically — drive Vulnerability mode from %.0f%% toward %d%% via DLP/UEBA "+
-				"tuning, and ratchet TCap-vs-RS to favor the defender. Monthly metric review with Risk; quarterly "+
-				"re-run of this FAIR model with refreshed calibrated estimates.",
-				ale, vulnPct, maxi(10, int(vulnPct)-20)),
+			MetricLabel: "ALE · projected", MetricValue: directorMetric,
+			Statement: director,
 		},
 		{
 			Audience: "Middle management · Managers / Team Leads", Role: "Manager · SecOps / AppSec / IT", Glyph: "⊞", Accent: "sapphire",
 			Concern: "team execution · sprint capacity · control delivery",
-			MetricLabel: "ALE attributable to this team", MetricValue: fmt.Sprintf("%s (%s)", ale, tier),
-			Statement: fmt.Sprintf("Your team owns the controls behind %.0f%% modeled Vuln on %s. Translate the "+
-				"Director's 50%% ALE-cut target into concrete sprint work this quarter: (1) close the top-3 Spearman-ρ "+
-				"drivers from the sensitivity tornado, (2) stand up DLP egress alerting on %s data flows with a 14-day "+
-				"MTTR SLO, (3) move privileged-access TTL from days to hours. Report weekly on control-health KPIs; "+
-				"flag capacity gaps before they slip a quarter.", vulnPct, asset, regulated),
+			MetricLabel: "scenario ALE", MetricValue: fmt.Sprintf("%s (%s)", ale, tier),
+			Statement: fmt.Sprintf("Your team runs the controls behind the %.0f%% most likely Vulnerability on %s. "+
+				"Current controls: %s. Start with the largest drivers in the sensitivity tornado, check each control "+
+				"for coverage gaps, and turn the gaps into sprint work. Flag capacity gaps before they slip a quarter.",
+				vulnPct, asset, controls),
 		},
 		{
 			Audience: "Working level · Quantitative Risk", Role: "Risk Analyst · FAIR Practitioner", Glyph: "∑", Accent: "lavender",
@@ -128,10 +176,9 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs) []Card {
 			MetricLabel: "σ / mean (CoV)", MetricValue: cov,
 			Statement: fmt.Sprintf("Model: PERT(min/mode/max, λ=%d) on TEF and Vuln; Primary + Bernoulli(p=%.0f%%)·"+
 				"Secondary for magnitude; Monte Carlo, N=%s. Results: ALE %s, σ %s, P50 %s, P90 %s, P95 %s. "+
-				"Watchouts — verify calibrated-estimate widths (90%% CI) with subject experts before sign-off; check "+
-				"tail stability by re-running at 2× iterations and confirming P95 drift < 5%%; cross-check Spearman-ρ "+
-				"tornado against the decomposed drivers (Contact·PoA vs TCap·RS) to ensure the LEF branch isn't "+
-				"dominating loss magnitude artifacts.",
+				"Watchouts — min and max are absolute limits, so no sample falls outside them. If experts gave "+
+				"90%% ranges, widen them before sign-off. Re-run and confirm P95 drift < 5%%. The tornado ranks "+
+				"factors by Spearman ρ, and years without a loss mute the two loss-size factors.",
 				int(in.Lambda), in.PSE*100, nStr, ale, stddev, p50, p90, p95),
 		},
 		{
@@ -152,7 +199,7 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs) []Card {
 
 // ── exports ──────────────────────────────────────────────────────────────────
 
-func ExportMarkdown(sc data.Scenario, run *engine.RunResult) string {
+func ExportMarkdown(sc data.Scenario, in data.Inputs, run *engine.RunResult) string {
 	results := "_no simulation_"
 	if run != nil {
 		s := run.Stats
@@ -160,10 +207,12 @@ func ExportMarkdown(sc data.Scenario, run *engine.RunResult) string {
 			engine.FmtMoney(s.Mean), engine.FmtMoney(s.Median), engine.FmtMoney(s.P90),
 			engine.FmtMoney(s.P95), engine.FmtMoney(s.P99), s.N)
 	}
-	return fmt.Sprintf("# FAIR risk report\n## %s\n- horizon : %s\n- owner   : %s\n- asset   : %s\n\n## results\n%s\n\n"+
-		"## recommendation\ndeploy egress DLP + UEBA tuning; expected ALE reduction\n35–55%%. ROI break-even at 3.2 "+
-		"quarters at expected\ncontrol cost of $480k/yr.",
-		sc.Name, sc.Horizon, sc.Owner, sc.Asset.Name, results)
+	notice := ""
+	if UsesExampleInputs(in) {
+		notice = "\n> " + ExampleNotice + "\n"
+	}
+	return fmt.Sprintf("# FAIR risk report\n## %s\n- horizon : %s\n- owner   : %s\n- asset   : %s\n%s\n## results (per year)\n%s\n",
+		sc.Name, sc.Horizon, sc.Owner, sc.Asset.Name, notice, results)
 }
 
 func ExportJSON(sc data.Scenario, in data.Inputs, run *engine.RunResult) string {
@@ -199,11 +248,4 @@ func ExportCSV(run *engine.RunResult) string {
 	}
 	lines = append(lines, "... (truncated)")
 	return strings.Join(lines, "\n")
-}
-
-func maxi(a, b int) int {
-	if a > b {
-		return a
-	}
-	return b
 }

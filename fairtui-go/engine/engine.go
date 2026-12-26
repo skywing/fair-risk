@@ -93,6 +93,11 @@ func PertSample(mn, mode, mx, lam float64) float64 {
 	return mn + betaSample(alpha, beta)*rng
 }
 
+// PertMean is the exact mean of the distribution PertSample draws from.
+func PertMean(f data.Factor, lam float64) float64 {
+	return (f.Min + lam*f.Mode + f.Max) / (lam + 2)
+}
+
 func poisson(lam float64) int {
 	if lam <= 0 {
 		return 0
@@ -267,6 +272,13 @@ func RunMonteCarlo(in data.Inputs, iterations int) RunResult {
 	}
 	sort.Float64s(losses)
 	return RunResult{Losses: losses, Stats: computeStats(losses, iterations)}
+}
+
+// LossYearPercentile is a percentile over only the years that had a loss.
+// ok is false when no simulated year had one.
+func (r RunResult) LossYearPercentile(p float64) (v float64, ok bool) {
+	years := r.Losses[sort.Search(len(r.Losses), func(i int) bool { return r.Losses[i] > 0 }):]
+	return Percentile(years, p), len(years) > 0
 }
 
 // ── sensitivity via Spearman rank correlation ────────────────────────────────

@@ -3,6 +3,7 @@ package ui
 import (
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
 	"fairtui/charts"
@@ -418,5 +419,23 @@ func TestTornadoWidth_RowFitsPanel(t *testing.T) {
 		if w := lipgloss.Width(out); w > inner-2 {
 			t.Errorf("inner %d: tornado is %d wide, only %d available", inner, w, inner-2)
 		}
+	}
+}
+
+// ── ctrl+e ────────────────────────────────────────────────────────────────────
+
+func TestResetKey_KeepsScenarioDetails(t *testing.T) {
+	m := Model{scenario: data.Scenario{
+		Asset:  data.Asset{Name: "Billing API"},
+		Threat: data.Threat{Community: "Cyber criminals"},
+	}}
+	m.inputs.PSE = 0.1
+	next, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyCtrlE})
+	got := next.(Model)
+	if got.inputs != data.DefaultInputs() {
+		t.Errorf("inputs were not reset: %+v", got.inputs)
+	}
+	if got.scenario.Asset.Name != "Billing API" || got.scenario.Threat.Community != "Cyber criminals" {
+		t.Errorf("reset overwrote scenario details: %+v", got.scenario)
 	}
 }

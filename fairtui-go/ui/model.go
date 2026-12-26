@@ -295,9 +295,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.syncViewport()
 		return m, nil
 	case "ctrl+e":
-		// Reset the active scenario's inputs to defaults (keeps its identity).
-		m.scenario.Asset = data.DefaultScenario().Asset
-		m.scenario.Threat = data.DefaultScenario().Threat
+		// Reset the active scenario's inputs to the example estimates.
 		m.inputs = data.DefaultInputs()
 		m.drivers = data.DefaultDrivers()
 		m.syncViewport()

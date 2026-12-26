@@ -95,7 +95,7 @@ func TestCards_WithRun(t *testing.T) {
 
 func TestExportMarkdown_NoRun(t *testing.T) {
 	sc := data.DefaultScenario()
-	md := ExportMarkdown(sc, nil)
+	md := ExportMarkdown(sc, data.DefaultInputs(), nil)
 	if !strings.Contains(md, "# FAIR risk report") {
 		t.Error("markdown should have H1 header")
 	}
@@ -106,7 +106,7 @@ func TestExportMarkdown_NoRun(t *testing.T) {
 
 func TestExportMarkdown_WithRun(t *testing.T) {
 	sc := data.DefaultScenario()
-	md := ExportMarkdown(sc, makeRun(1000))
+	md := ExportMarkdown(sc, data.DefaultInputs(), makeRun(1000))
 	if !strings.Contains(md, "ALE") {
 		t.Error("markdown with run should contain ALE")
 	}
@@ -162,19 +162,5 @@ func TestExportCSV_WithRun(t *testing.T) {
 	}
 	if !strings.Contains(csv, "... (truncated)") {
 		t.Error("CSV should contain truncation note")
-	}
-}
-
-// ── maxi ─────────────────────────────────────────────────────────────────────
-
-func TestMaxi(t *testing.T) {
-	if maxi(3, 5) != 5 {
-		t.Error("maxi(3,5) should be 5")
-	}
-	if maxi(7, 2) != 7 {
-		t.Error("maxi(7,2) should be 7")
-	}
-	if maxi(4, 4) != 4 {
-		t.Error("maxi(4,4) should be 4")
 	}
 }

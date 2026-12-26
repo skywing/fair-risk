@@ -272,3 +272,14 @@ func TestSpearman_ConstantIsZero(t *testing.T) {
 		t.Errorf("spearman against a constant = %v, want 0", got)
 	}
 }
+
+func TestPertMean_MatchesSampler(t *testing.T) {
+	f := data.Factor{Min: 0.3, Mode: 0.55, Max: 0.85}
+	x := make([]float64, 200_000)
+	for i := range x {
+		x[i] = PertSample(f.Min, f.Mode, f.Max, 4)
+	}
+	if got, want := PertMean(f, 4), Mean(x); math.Abs(got-want) > 0.002 {
+		t.Errorf("PertMean = %v, sampled mean = %v", got, want)
+	}
+}

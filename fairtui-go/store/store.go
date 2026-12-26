@@ -144,21 +144,18 @@ func Delete(id string) error {
 	return err
 }
 
-// NewRecord builds a fresh record from the package defaults, giving it a unique
+// NewRecord builds a blank scenario with example inputs, giving it a unique
 // slug ID derived from name (deduped against the existing records).
 func NewRecord(name string, existing []Record) Record {
 	if strings.TrimSpace(name) == "" {
 		name = "New scenario"
 	}
 	id := uniqueSlug(name, existing)
-	sc := data.DefaultScenario()
-	sc.ID = id
-	sc.Name = name
 	return Record{
 		SchemaVersion: schemaVersion,
 		ID:            id,
 		Name:          name,
-		Scenario:      sc,
+		Scenario:      data.NewScenario(id, name),
 		Inputs:        data.DefaultInputs(),
 		Drivers:       data.DefaultDrivers(),
 	}

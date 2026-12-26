@@ -100,6 +100,21 @@ func TestNewRecord(t *testing.T) {
 	}
 }
 
+func TestNewRecord_DoesNotInheritTheExampleScenario(t *testing.T) {
+	sc := NewRecord("Phishing Test", nil).Scenario
+	if sc.Narrative+sc.Owner+sc.Asset.Name+sc.Threat.Community+sc.Threat.Controls != "" || len(sc.Asset.Regulated) != 0 {
+		t.Errorf("new scenario carries example details: %+v", sc)
+	}
+	if len(sc.Readiness) == 0 {
+		t.Error("new scenario has no readiness checklist")
+	}
+	for _, it := range sc.Readiness {
+		if it.OK {
+			t.Errorf("readiness item %q is already ticked", it.Label)
+		}
+	}
+}
+
 func TestNewRecord_EmptyName(t *testing.T) {
 	r := NewRecord("", nil)
 	if r.Name == "" {
