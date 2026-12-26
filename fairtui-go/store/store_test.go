@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -342,7 +343,11 @@ func TestSave_NeverExposesAPartialFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
+	var saver sync.WaitGroup
+	saver.Add(1)
+	defer saver.Wait() // a save after the test ends would go to the real home
 	go func() {
+		defer saver.Done()
 		for i := 0; i < 40; i++ {
 			if _, err := Save(rec); err != nil {
 				done <- err
