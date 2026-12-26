@@ -48,6 +48,7 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 - Take comparison figures only from `Model.comparison()`; exports and briefings get it through `Model.plan()`, which also reports a plan that is out of date. It is nil when either state's inputs have changed since the run. Its ALE is exact (`engine.ExactALE`), so it differs slightly from the simulated ALE elsewhere.
 - Two different "registers": the Register tab lists saved scenarios from `store`, while the Heatmap tab shows the hardcoded sample rows from `data.Register()`.
 - `Scenario.Horizon` is display text only (the engine always simulates one year), and `Drivers` is persisted but never used in calculations.
+- Years with more than `maxDraws` losses of one kind draw their total from a normal distribution instead of loss by loss (`lossTotal`), so run time does not grow with event frequency.
 - `RunResult.Losses` is sorted ascending; `Percentile` and `Exceedance` rely on that. The engine uses the global, unseeded `math/rand`, so tests must assert ranges or tolerances rather than exact values.
 
 ## Tests

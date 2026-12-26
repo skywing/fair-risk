@@ -238,21 +238,34 @@ func Exceedance(sorted []float64, points int) []Point {
 
 // ── FAIR iteration + Monte Carlo ─────────────────────────────────────────────
 
+// maxDraws is how many losses of one kind are drawn one by one in a year.
+const maxDraws = 200
+
+// lossTotal is the sum of n losses drawn from f. Above maxDraws the sum is close
+// to normal, so it is drawn directly; otherwise frequent events take minutes.
+func lossTotal(f data.Factor, n int, lam float64) float64 {
+	if n > maxDraws {
+		mean, count := PertMean(f, lam), float64(n)
+		// PERT variance: (mean-min)(max-mean)/(λ+3)
+		sd := math.Sqrt(max(0, (mean-f.Min)*(f.Max-mean)/(lam+3))) // rounding can dip below 0
+		return clamp(count*mean+math.Sqrt(count)*sd*randn(), count*f.Min, count*f.Max)
+	}
+	total := 0.0
+	for i := 0; i < n; i++ {
+		total += PertSample(f.Min, f.Mode, f.Max, lam)
+	}
+	return total
+}
+
 func fairIteration(in data.Inputs) float64 {
 	lam := in.Lambda
 	tef := PertSample(in.TEF.Min, in.TEF.Mode, in.TEF.Max, lam)
 	vuln := clamp(PertSample(in.Vuln.Min, in.Vuln.Mode, in.Vuln.Max, lam), 0, 1)
-	events := poisson(tef * vuln)
-	annual := 0.0
-	for i := 0; i < events; i++ {
-		primary := PertSample(in.Primary.Min, in.Primary.Mode, in.Primary.Max, lam)
-		secondary := 0.0
-		if rand.Float64() < in.PSE {
-			secondary = PertSample(in.Secondary.Min, in.Secondary.Mode, in.Secondary.Max, lam)
-		}
-		annual += primary + secondary
-	}
-	return annual
+	// Splitting a Poisson count by PSE gives two independent Poisson counts.
+	lef := tef * vuln
+	withSecondary := poisson(lef * in.PSE)
+	events := poisson(lef*(1-in.PSE)) + withSecondary
+	return lossTotal(in.Primary, events, lam) + lossTotal(in.Secondary, withSecondary, lam)
 }
 
 func computeStats(arr []float64, n int) Stats {
