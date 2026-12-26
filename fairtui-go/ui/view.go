@@ -770,8 +770,20 @@ func (m Model) viewResults() string {
 
 func (m Model) viewHeatmap() string {
 	pal := m.pal()
-	hm := m.panelAuto("◆ risk register · heatmap", charts.Heatmap(m.register, pal), pal["red"])
-	reg := m.panelAuto("◇ register table · sorted by ALE ↓", charts.RegisterTable(m.register, pal), pal["peach"])
+	if len(m.records) == 0 {
+		return m.panelAuto("◆ risk register · heatmap",
+			m.fg(pal["overlay"], "No scenarios yet — press 1, then n to create one."), pal["red"])
+	}
+	risks := make([]charts.Risk, len(m.records))
+	for i, r := range m.records {
+		limitVuln(&r.Inputs)
+		risks[i] = charts.Risk{Name: r.Name, Owner: r.Scenario.Owner, Inputs: r.Inputs}
+	}
+	note := m.wrap(pal["overlay"], "Calculated from each scenario's current estimates, so ALE can differ from the "+
+		"simulated ALE on other tabs. Min, most likely and max are loss per event.", max(40, min(m.width-4, 90)))
+	hm := m.panelAuto("◆ risk register · heatmap", charts.Heatmap(risks, pal), pal["red"])
+	reg := m.panelAuto("◇ register table · sorted by ALE ↓",
+		charts.RegisterTable(risks, m.width-4, pal)+"\n"+note, pal["peach"])
 	return lipgloss.JoinVertical(lipgloss.Left, hm, reg)
 }
 

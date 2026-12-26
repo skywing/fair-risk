@@ -94,7 +94,7 @@ magnitudes (`280k`, `1.4M`).
 - **Inputs** — PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ, each with a live mini-distribution.
 - **Simulate** — run the Monte Carlo; watch convergence, then read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers.
 - **Results** — headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado. With a future state: ALE, VaR95 and P(any loss) for both states, the control's yearly cost, and the net benefit.
-- **Heatmap** — 4×4 frequency × impact register grid + a register table with min / most-likely / max / ALE per risk.
+- **Heatmap** — your saved scenarios on a 4×4 frequency × impact grid + a table with min / most-likely / max loss per event and ALE. Positions come from each scenario's current estimates.
 - **Communication** — a foundation risk statement plus tailored briefings for CEO, CFO, COO, CIO, Director, Middle Management, Risk Analyst, and Control Owners.
 - **Export** — Markdown report, JSON payload, CSV sample.
 
@@ -107,7 +107,7 @@ fairtui-go/
   main.go              entry point (tea.NewProgram)
   go.mod
   engine/engine.go     PERT/Beta sampling, Monte Carlo, Spearman (stdlib)
-  data/data.go         scenario, inputs, register, themes, shared types
+  data/data.go         scenario, inputs, themes, shared types
   charts/charts.go     histogram, braille LEC, tornado, sparkline, PERT track
   charts/tables.go     heatmap grid + register table (lipgloss/table)
   content/content.go   communication cards + export builders

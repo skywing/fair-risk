@@ -9,6 +9,7 @@ The landing tab lists saved scenarios with their ALE and lets the user create, s
 - `register-rename` changes the name but not the file name.
 - `register-delete` removes a scenario after a second `d`.
 - `register-open` loads the selected scenario.
+- `register-unreadable` names damaged files and never overwrites them.
 
 ## How to get to it (user POV)
 
@@ -27,6 +28,7 @@ Preconditions: baseline.
 - **Delete is guarded.** `$FV keys $RUN d`, `$FV wait $RUN "press d again to delete 'Vendor SaaS'"`, `$FV shot $RUN register-delete-armed`. Moving away disarms it: `$FV keys $RUN Down d`, `$FV wait $RUN "press d again to delete 'Insider data exfiltration'"`.
 - **Delete.** `$FV keys $RUN Up d d`, `$FV gone $RUN "Vendor SaaS"`, `$FV wait $RUN "1 scenarios"`. `$FV store $RUN` lists only `insider-exfil-2026.json`.
 - **Open.** `$FV keys $RUN Enter`, `$FV wait $RUN "[Insider data exfiltration]"`, `$FV shot $RUN register-open`.
+- **Damaged file.** Damage comes from outside the app, so write it by hand before `start`: put `{"name":"cut` in `test-1.json` in a fresh run's store. `$FV wait $RUN "could not read, left unchanged: test-1.json"`. Create a scenario named `test 1`; it is saved as `test-1-2.json` and `test-1.json` is unchanged.
 
 ## Gotchas
 

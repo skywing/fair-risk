@@ -2,22 +2,55 @@ package charts
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/lipgloss/table"
+	"github.com/charmbracelet/x/ansi"
 
 	"fairtui/data"
 	"fairtui/engine"
 )
 
+// Risk is one saved scenario as the heatmap tab shows it.
+type Risk struct {
+	Name, Owner string
+	Inputs      data.Inputs
+}
+
+// Each band starts at its edge: a value equal to an edge is in the higher band.
 var (
 	freqBands   = []string{"Rare", "Unlikely", "Possible", "Likely"}
+	freqEdges   = []float64{0.1, 1, 10} // loss events a year
 	impactBands = []string{"Minor", "Moderate", "Major", "Severe"}
+	impactEdges = []float64{100e3, 1e6, 10e6} // average loss per event
 )
 
-// Heatmap renders the 4×4 frequency × impact register grid.
-func Heatmap(register []data.RiskRow, pal map[string]string) string {
+const bandKey = "events/yr  Rare <0.1 · Unlikely 0.1–1 · Possible 1–10 · Likely 10+\n" +
+	"$/event    Minor <100k · Moderate 100k–1M · Major 1M–10M · Severe 10M+"
+
+func band(v float64, edges []float64) int {
+	v *= 1 + 1e-9 // averaging estimates of 0.1 gives slightly less than 0.1
+	b := 0
+	for b < len(edges) && v >= edges[b] {
+		b++
+	}
+	return b
+}
+
+// byALE orders risks by ALE, highest first. A risk's position here is its
+// number in both the grid and the table.
+func byALE(risks []Risk) []Risk {
+	out := append([]Risk(nil), risks...)
+	sort.SliceStable(out, func(a, b int) bool {
+		return engine.ExactALE(out[a].Inputs) > engine.ExactALE(out[b].Inputs)
+	})
+	return out
+}
+
+// Heatmap renders the 4×4 frequency × impact grid. Cells hold risk numbers.
+func Heatmap(risks []Risk, pal map[string]string) string {
 	bandColors := []string{pal["green"], pal["yellow"], pal["peach"], pal["red"]}
 	cellColor := func(f, i int) string {
 		score := f + i
@@ -37,18 +70,22 @@ func Heatmap(register []data.RiskRow, pal map[string]string) string {
 	for r := range grid {
 		grid[r] = make([]string, 4)
 	}
-	for _, rk := range register {
-		f := clampi(rk.Freq, 0, 3)
-		im := clampi(rk.Impact, 0, 3)
-		row := 3 - im
-		if grid[row][f] == "" {
-			grid[row][f] = rk.ID
-		} else {
-			grid[row][f] += "\n" + rk.ID
+	var count [4][4]int
+	for i, rk := range byALE(risks) {
+		f := band(engine.LossEventFrequency(rk.Inputs), freqEdges)
+		row := 3 - band(engine.LossPerEvent(rk.Inputs), impactEdges)
+		if n := count[row][f]; n > 0 {
+			sep := " "
+			if n%3 == 0 { // three numbers to a line
+				sep = "\n"
+			}
+			grid[row][f] += sep
 		}
+		grid[row][f] += strconv.Itoa(i + 1)
+		count[row][f]++
 	}
 
-	headers := []string{"impact ╲ freq", "Rare", "Unlikely", "Possible", "Likely"}
+	headers := append([]string{"impact ╲ freq"}, freqBands...)
 	var rows [][]string
 	for r := 0; r < 4; r++ {
 		row := []string{impactBands[3-r]}
@@ -87,22 +124,37 @@ func Heatmap(register []data.RiskRow, pal map[string]string) string {
 		col(pal["green"], "● low"), col(pal["yellow"], "● mod"),
 		col(pal["peach"], "● high"), col(pal["red"], "● critical"),
 	}, "  ")
-	return t.Render() + "\n" + col(pal["subtext"], "risk: ") + legend
+	return t.Render() + "\n" + col(pal["subtext"], "risk: ") + legend + "\n" + col(pal["overlay"], bandKey)
 }
 
-// RegisterTable renders the risk register sorted by ALE descending.
-func RegisterTable(register []data.RiskRow, pal map[string]string) string {
-	rows := make([]data.RiskRow, len(register))
-	copy(rows, register)
-	sort.Slice(rows, func(a, b int) bool { return rows[a].ALE > rows[b].ALE })
+// RegisterTable lists the risks by ALE, highest first. Min, most likely and max
+// are the loss per event, with secondary loss weighted by its probability.
+func RegisterTable(risks []Risk, width int, pal map[string]string) string {
+	headers := []string{"#", "risk", "min", "most likely", "max", "ALE", "owner"}
+	const ownerW = 14
+	nameW := width - 60 // the number and money columns, padding and borders
+	showOwner := nameW >= ownerW+3+20
+	if showOwner {
+		nameW -= ownerW + 3
+	} else {
+		headers = headers[:6]
+	}
+	nameW = min(max(nameW, 12), 48)
 
-	var data2 [][]string
-	for _, r := range rows {
-		data2 = append(data2, []string{
-			r.ID, r.Name,
-			engine.FmtMoney(r.Min), engine.FmtMoney(r.MostLikely),
-			engine.FmtMoney(r.Max), engine.FmtMoney(r.ALE), r.Owner,
-		})
+	var rows [][]string
+	for i, r := range byALE(risks) {
+		in := r.Inputs
+		row := []string{
+			strconv.Itoa(i + 1), ansi.Truncate(r.Name, nameW, "…"),
+			engine.FmtMoney(in.Primary.Min + in.PSE*in.Secondary.Min),
+			engine.FmtMoney(in.Primary.Mode + in.PSE*in.Secondary.Mode),
+			engine.FmtMoney(in.Primary.Max + in.PSE*in.Secondary.Max),
+			engine.FmtMoney(engine.ExactALE(in)),
+		}
+		if showOwner {
+			row = append(row, ansi.Truncate(r.Owner, ownerW, "…"))
+		}
+		rows = append(rows, row)
 	}
 	colColor := []string{
 		pal["mauve"], pal["text"], pal["green"], pal["blue"],
@@ -111,8 +163,8 @@ func RegisterTable(register []data.RiskRow, pal map[string]string) string {
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
 		BorderStyle(lipgloss.NewStyle().Foreground(lipgloss.Color(pal["surface1"]))).
-		Headers("id", "risk", "min", "most likely", "max", "ALE", "owner").
-		Rows(data2...).
+		Headers(headers...).
+		Rows(rows...).
 		StyleFunc(func(row, c int) lipgloss.Style {
 			st := lipgloss.NewStyle().Padding(0, 1)
 			if c >= 2 && c <= 5 {
@@ -132,14 +184,4 @@ func RegisterTable(register []data.RiskRow, pal map[string]string) string {
 			return st
 		})
 	return t.Render()
-}
-
-func clampi(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
 }

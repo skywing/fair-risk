@@ -60,7 +60,6 @@ type Model struct {
 	scenario data.Scenario
 	inputs   data.Inputs
 	drivers  data.Drivers
-	register []data.RiskRow
 
 	future            *data.FutureState // planned state; nil when there is none
 	editFuture        bool              // the Inputs tab is showing the future state
@@ -121,7 +120,6 @@ func New() Model {
 	vp := viewport.New(80, 20)
 
 	m := Model{
-		register:   data.Register(),
 		iterations: 20000,
 		input:      ti,
 		search:     search,

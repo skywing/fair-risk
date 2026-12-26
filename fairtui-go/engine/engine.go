@@ -98,11 +98,21 @@ func PertMean(f data.Factor, lam float64) float64 {
 	return (f.Min + lam*f.Mode + f.Max) / (lam + 2)
 }
 
+// LossEventFrequency is the mean number of loss events a year. It relies on
+// Vuln staying within [0,1], which the engine also clamps.
+func LossEventFrequency(in data.Inputs) float64 {
+	return PertMean(in.TEF, in.Lambda) * PertMean(in.Vuln, in.Lambda)
+}
+
+// LossPerEvent is the mean loss from one loss event.
+func LossPerEvent(in data.Inputs) float64 {
+	return PertMean(in.Primary, in.Lambda) + in.PSE*PertMean(in.Secondary, in.Lambda)
+}
+
 // ExactALE is the mean annual loss implied by the inputs, without sampling
-// noise. It relies on Vuln staying within [0,1], which the engine also clamps.
+// noise.
 func ExactALE(in data.Inputs) float64 {
-	lef := PertMean(in.TEF, in.Lambda) * PertMean(in.Vuln, in.Lambda)
-	return lef * (PertMean(in.Primary, in.Lambda) + in.PSE*PertMean(in.Secondary, in.Lambda))
+	return LossEventFrequency(in) * LossPerEvent(in)
 }
 
 func poisson(lam float64) int {

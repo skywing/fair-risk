@@ -1,0 +1,93 @@
+package charts
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/charmbracelet/lipgloss"
+
+	"fairtui/data"
+)
+
+// risk has a fixed loss event frequency and loss per event.
+func risk(name string, events, loss float64) Risk {
+	fixed := func(v float64) data.Factor { return data.Factor{Min: v, Mode: v, Max: v} }
+	return Risk{Name: name, Inputs: data.Inputs{TEF: fixed(events), Vuln: fixed(1), Primary: fixed(loss), Lambda: 4}}
+}
+
+// cells returns the trimmed columns of the table line that contains label.
+func cells(t *testing.T, view, label string) []string {
+	t.Helper()
+	for _, l := range strings.Split(view, "\n") {
+		if strings.Contains(l, label) && strings.Contains(l, "│") {
+			parts := strings.Split(strings.Trim(l, "│"), "│")
+			for i := range parts {
+				parts[i] = strings.TrimSpace(parts[i])
+			}
+			return parts
+		}
+	}
+	t.Fatalf("no row %q in\n%s", label, view)
+	return nil
+}
+
+func TestHeatmap_PlacesRiskByFrequencyAndLoss(t *testing.T) {
+	tests := []struct {
+		events, loss float64
+		row          string
+		col          int
+	}{
+		{0.09, 99_000, "Minor", 1},
+		{0.1, 100_000, "Moderate", 2},
+		{0.99, 999_000, "Moderate", 2},
+		{1, 1_000_000, "Major", 3},
+		{9.9, 9_900_000, "Major", 3},
+		{10, 10_000_000, "Severe", 4},
+		{50, 50_000, "Minor", 4},
+	}
+	for _, tc := range tests {
+		view := Heatmap([]Risk{risk("a", tc.events, tc.loss)}, data.Themes["mocha"].Colors)
+		if got := cells(t, view, tc.row+" │")[tc.col]; got != "1" {
+			t.Errorf("%v events of %v: %s column %d = %q; want 1 in\n%s", tc.events, tc.loss, tc.row, tc.col, got, view)
+		}
+	}
+}
+
+func TestHeatmap_NumbersMatchTheTable(t *testing.T) {
+	pal := data.Themes["mocha"].Colors
+	risks := []Risk{risk("small", 0.05, 50_000), risk("large", 20, 20_000_000)}
+	table := RegisterTable(risks, 120, pal)
+	if got := cells(t, table, "large")[0]; got != "1" {
+		t.Errorf("large is number %q; want 1", got)
+	}
+	if got := cells(t, table, "small")[0]; got != "2" {
+		t.Errorf("small is number %q; want 2", got)
+	}
+	grid := Heatmap(risks, pal)
+	if got := cells(t, grid, "Severe │")[4]; got != "1" {
+		t.Errorf("Severe/Likely = %q; want 1", got)
+	}
+	if got := cells(t, grid, "Minor │")[1]; got != "2" {
+		t.Errorf("Minor/Rare = %q; want 2", got)
+	}
+}
+
+func TestRegisterTable_ShowsLossPerEventAndALE(t *testing.T) {
+	r := Risk{Name: "Example", Owner: "Park", Inputs: data.DefaultInputs()}
+	got := cells(t, RegisterTable([]Risk{r}, 120, data.Themes["mocha"].Colors), "Example")
+	// 60k + 0.65*250k, 280k + 0.65*1.1M, 1.4M + 0.65*6.5M
+	want := []string{"1", "Example", "$222.5k", "$995.0k", "$5.62M", "$342.9k", "Park"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("row = %q; want %q", got, want)
+	}
+}
+
+func TestRegisterTable_FitsWidth(t *testing.T) {
+	r := risk(strings.Repeat("long name ", 12), 2, 999e6)
+	r.Owner = strings.Repeat("owner ", 8)
+	for _, w := range []int{76, 96, 156} {
+		if got := lipgloss.Width(RegisterTable([]Risk{r}, w, data.Themes["mocha"].Colors)); got > w-2 {
+			t.Errorf("width %d: table is %d wide", w, got)
+		}
+	}
+}

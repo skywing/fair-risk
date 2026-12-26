@@ -46,7 +46,8 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 - `simDoneMsg` carries the scenario ID and the inputs that were run. Results for a scenario that is no longer active are dropped.
 - A scenario can hold one planned future state (`Record.Future`, UI code in `ui/future.go`). On the Inputs tab, field access goes through `editedInputs()`, which returns the state being shown.
 - Take comparison figures only from `Model.comparison()`; exports and briefings get it through `Model.plan()`, which also reports a plan that is out of date. It is nil when either state's inputs have changed since the run. Its ALE is exact (`engine.ExactALE`), so it differs slightly from the simulated ALE elsewhere.
-- Two different "registers": the Register tab lists saved scenarios from `store`, while the Heatmap tab shows the hardcoded sample rows from `data.Register()`.
+- The Heatmap tab is computed from `m.records`' estimates, not from saved results, so its ALE is exact and differs slightly from the Register tab's simulated ALE. The band edges are in `charts/tables.go`, and `bandKey` repeats them as text.
+- `store.List` returns the names of files it could not read. New IDs are checked against the files on disk, so nothing may write a new record under an ID that did not come from `NewRecord` or `SeedFromDefault`.
 - `Scenario.Horizon` is display text only (the engine always simulates one year), and `Drivers` is persisted but never used in calculations.
 - Years with more than `maxDraws` losses of one kind draw their total from a normal distribution instead of loss by loss (`lossTotal`), so run time does not grow with event frequency.
 - `RunResult.Losses` is sorted ascending; `Percentile` and `Exceedance` rely on that. The engine uses the global, unseeded `math/rand`, so tests must assert ranges or tolerances rather than exact values.

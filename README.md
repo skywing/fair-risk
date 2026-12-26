@@ -116,7 +116,7 @@ your work persists between sessions and you can keep a register of many risks.
 | **Inputs** | PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ. |
 | **Simulate** | Run the Monte Carlo; read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers. |
 | **Results** | Headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado. With a future state: ALE, VaR95 and P(any loss) for both states, the control's yearly cost, and the net benefit. |
-| **Heatmap** | 4×4 frequency × impact register grid plus a table with min / most-likely / max / ALE per risk. |
+| **Heatmap** | Your saved scenarios on a 4×4 frequency × impact grid, plus a table with min / most-likely / max loss per event and ALE. Positions come from each scenario's current estimates. |
 | **Communication** | A foundation risk statement and tailored briefings for CEO, CFO, COO, CIO, Director, Manager, Risk Analyst, and Control Owners. |
 | **Export** | Markdown report, JSON payload, and a CSV sample of the loss draws. |
 

@@ -80,24 +80,6 @@ func TestDefaultScenario_Fields(t *testing.T) {
 	}
 }
 
-func TestRegister_NonEmpty(t *testing.T) {
-	rows := Register()
-	if len(rows) == 0 {
-		t.Fatal("Register() returned no rows")
-	}
-	for _, r := range rows {
-		if r.ID == "" {
-			t.Errorf("RiskRow has empty ID: %+v", r)
-		}
-		if r.Name == "" {
-			t.Errorf("RiskRow %s has empty Name", r.ID)
-		}
-		if r.ALE < 0 {
-			t.Errorf("RiskRow %s has negative ALE: %v", r.ID, r.ALE)
-		}
-	}
-}
-
 func TestThemes_Complete(t *testing.T) {
 	for _, name := range ThemeOrder {
 		th, ok := Themes[name]

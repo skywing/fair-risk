@@ -1,5 +1,5 @@
-// Package data holds the default FAIR scenario, model inputs, risk register,
-// and Catppuccin-style themes, plus the shared model types.
+// Package data holds the default FAIR scenario, model inputs, and
+// Catppuccin-style themes, plus the shared model types.
 package data
 
 // ── shared model types ──────────────────────────────────────────────────────
@@ -76,14 +76,6 @@ type Scenario struct {
 	Readiness []ReadyItem `json:"readiness"`
 }
 
-// RiskRow is one entry in the 4×4 heat-map register.
-type RiskRow struct {
-	ID, Name              string
-	Freq, Impact          int
-	Owner                 string
-	ALE, Min, MostLikely, Max float64
-}
-
 // Theme is a named color palette.
 type Theme struct {
 	Name   string
@@ -153,20 +145,6 @@ func DefaultDrivers() Drivers {
 		PoA:     Driver{0.01, 0.04, 0.12, "Probability of Action"},
 		TCap:    Driver{0.45, 0.65, 0.90, "Threat Capability"},
 		RS:      Driver{0.30, 0.55, 0.80, "Resistance Strength"},
-	}
-}
-
-func Register() []RiskRow {
-	return []RiskRow{
-		{"R-001", "Insider PII exfil", 2, 3, "Park", 842_000, 120_000, 780_000, 3_200_000},
-		{"R-002", "Ransomware (file svc)", 1, 3, "Kobashi", 1_240_000, 250_000, 1_100_000, 5_800_000},
-		{"R-003", "Public S3 bucket", 3, 1, "Diaz", 196_000, 18_000, 140_000, 620_000},
-		{"R-004", "Stolen laptop · exec", 2, 1, "Park", 88_000, 8_000, 65_000, 280_000},
-		{"R-005", "Vendor SaaS breach", 1, 2, "Park", 312_000, 40_000, 260_000, 1_100_000},
-		{"R-006", "Phishing → cred theft", 3, 2, "Kobashi", 540_000, 60_000, 420_000, 1_800_000},
-		{"R-007", "DDoS · checkout", 1, 1, "Diaz", 70_000, 6_000, 55_000, 240_000},
-		{"R-008", "Privilege escalation", 0, 3, "Park", 412_000, 80_000, 340_000, 1_600_000},
-		{"R-009", "BEC · finance", 2, 2, "Kobashi", 285_000, 25_000, 220_000, 950_000},
 	}
 }
 
