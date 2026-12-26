@@ -14,11 +14,12 @@ make run            # go run . (needs a real TTY)
 make build          # → ./fairtui
 make test           # go test ./...
 go test ./ui -run TestParseNum -v     # single test
-go vet ./...        # CI runs this, gofmt and the tests with -race
+go vet ./...
+go test -race ./...  # before committing
 ```
 
 - `build.sh` builds a stripped static binary. `run.command` rebuilds, then starts the app.
-- Keep every file gofmt-clean; CI checks it.
+- Testing is local only. Do not add GitHub workflows or other hosted CI. Before committing, run `gofmt -l .` (it must print nothing), `go vet ./...` and `go test -race ./...`.
 
 ## Architecture
 
