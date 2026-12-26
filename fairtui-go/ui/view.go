@@ -776,7 +776,6 @@ func (m Model) viewHeatmap() string {
 	}
 	risks := make([]charts.Risk, len(m.records))
 	for i, r := range m.records {
-		limitVuln(&r.Inputs)
 		risks[i] = charts.Risk{Name: r.Name, Owner: r.Scenario.Owner, Inputs: r.Inputs}
 	}
 	note := m.wrap(pal["overlay"], "Calculated from each scenario's current estimates, so ALE can differ from the "+

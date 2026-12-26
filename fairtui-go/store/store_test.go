@@ -3,7 +3,6 @@ package store
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -183,6 +182,7 @@ func TestSave_AdvancesModifiedAt(t *testing.T) {
 	r := NewRecord("Timestamps", nil)
 	first, _ := Save(r)
 	time.Sleep(10 * time.Millisecond)
+	first.Name = "Edited"
 	second, _ := Save(first)
 
 	if !second.ModifiedAt.After(first.ModifiedAt) {
@@ -297,7 +297,7 @@ func TestList_ReportsUnreadableFiles(t *testing.T) {
 	if len(recs) != 1 || recs[0].ID != "good" {
 		t.Errorf("records = %+v; want only good", recs)
 	}
-	if want := []string{"bad.json", "empty.json"}; !slices.Equal(unreadable, want) {
+	if want := []string{"bad.json", "empty.json"}; len(unreadable) != 2 || !strings.HasPrefix(unreadable[0], want[0]) || !strings.HasPrefix(unreadable[1], want[1]) {
 		t.Errorf("unreadable = %q; want %q", unreadable, want)
 	}
 }

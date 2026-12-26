@@ -159,12 +159,6 @@ func TestVulnerability_LimitedToOne(t *testing.T) {
 	if m.inputs.Vuln.Max != 1 {
 		t.Errorf("Vuln max = %v", m.inputs.Vuln.Max)
 	}
-	bad := data.DefaultInputs()
-	bad.Vuln.Max = 55
-	m.loadRecord(store.Record{Inputs: bad, Future: &data.FutureState{Inputs: bad}})
-	if m.inputs.Vuln.Max != 1 || m.future.Inputs.Vuln.Max != 1 {
-		t.Errorf("loaded Vuln max = %v and %v", m.inputs.Vuln.Max, m.future.Inputs.Vuln.Max)
-	}
 }
 
 func TestParseNum_RejectsNonFinite(t *testing.T) {

@@ -5,7 +5,10 @@
 package store
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,6 +23,10 @@ import (
 
 const schemaVersion = 1
 
+// maxFileSize is far above any real scenario. It bounds what a stray file in the
+// folder can cost to read.
+const maxFileSize = 4 << 20
+
 // Summary is the persisted headline of the last Monte Carlo run for a scenario.
 type Summary struct {
 	N      int     `json:"n"`
@@ -31,9 +38,9 @@ type Summary struct {
 	Stddev float64 `json:"stddev"`
 }
 
-// Record is one risk scenario on disk. The filename stem equals ID, which is
-// immutable for the life of the record so renames (which change Name) never
-// orphan a file.
+// Record is one risk scenario on disk. ID is always the filename stem, whatever
+// the file itself says, so a copied file is a separate record and no file can
+// name another one. It never changes: renaming only changes Name.
 type Record struct {
 	SchemaVersion int               `json:"schema_version"`
 	ID            string            `json:"id"`
@@ -54,14 +61,21 @@ func Dir() (string, error) {
 		return "", err
 	}
 	dir := filepath.Join(home, ".fairtui", "scenarios")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
+	}
+	// Earlier versions created the folder readable by other accounts.
+	if fi, err := os.Stat(dir); err == nil && fi.Mode().Perm()&0o077 != 0 {
+		if err := os.Chmod(dir, 0o700); err != nil {
+			return "", err
+		}
 	}
 	return dir, nil
 }
 
 // List reads every *.json record, newest-modified first. It also returns the
-// names of files it could not read, so one damaged file does not hide the rest.
+// names of files it could not use, each with the reason, so one damaged file does
+// not hide the rest.
 func List() (recs []Record, unreadable []string, err error) {
 	dir, err := Dir()
 	if err != nil {
@@ -77,11 +91,8 @@ func List() (recs []Record, unreadable []string, err error) {
 		}
 		r, err := readRecord(filepath.Join(dir, e.Name()))
 		if err != nil {
-			unreadable = append(unreadable, e.Name())
+			unreadable = append(unreadable, cleanText(fmt.Sprintf("%s (%v)", e.Name(), err)))
 			continue
-		}
-		if r.ID == "" { // fall back to the filename stem
-			r.ID = strings.TrimSuffix(e.Name(), ".json")
 		}
 		recs = append(recs, r)
 	}
@@ -91,15 +102,29 @@ func List() (recs []Record, unreadable []string, err error) {
 
 // Load reads a single record by ID.
 func Load(id string) (Record, error) {
-	dir, err := Dir()
+	path, err := recordPath(id)
 	if err != nil {
 		return Record{}, err
 	}
-	return readRecord(filepath.Join(dir, id+".json"))
+	return readRecord(path)
 }
 
+// recordPath is the file for id, which must be a plain file name.
+func recordPath(id string) (string, error) {
+	if id == "" || id == "." || id == ".." || id != filepath.Base(id) {
+		return "", fmt.Errorf("invalid scenario ID %q", id)
+	}
+	dir, err := Dir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, id+".json"), nil
+}
+
+// readRecord is the only way into the app for file contents: what it returns is
+// safe to show, simulate and save.
 func readRecord(path string) (Record, error) {
-	b, err := os.ReadFile(path)
+	b, err := readFile(path)
 	if err != nil {
 		return Record{}, err
 	}
@@ -107,31 +132,87 @@ func readRecord(path string) (Record, error) {
 	if err := json.Unmarshal(b, &r); err != nil {
 		return Record{}, err
 	}
-	return r, nil
+	if r.SchemaVersion > schemaVersion {
+		return Record{}, errors.New("saved by a newer version of the app")
+	}
+	r.ID = strings.TrimSuffix(filepath.Base(path), ".json")
+	cleanRecord(&r)
+	limitVuln(&r.Inputs)
+	if r.Future != nil {
+		limitVuln(&r.Future.Inputs)
+	}
+	return r, r.validate()
 }
 
-// Save writes a record to <id>.json. It stamps CreatedAt on first save and
-// always advances ModifiedAt, returning the updated record.
-func Save(r Record) (Record, error) {
-	dir, err := Dir()
+func (r Record) validate() error {
+	if err := r.Inputs.Validate(); err != nil {
+		return err
+	}
+	if r.Future != nil {
+		if err := r.Future.Validate(); err != nil {
+			return fmt.Errorf("future state: %w", err)
+		}
+	}
+	return nil
+}
+
+func readFile(path string) ([]byte, error) {
+	fi, err := os.Stat(path) // before opening: opening a pipe would wait forever
 	if err != nil {
+		return nil, err
+	}
+	if !fi.Mode().IsRegular() {
+		return nil, errors.New("not a regular file")
+	}
+	if fi.Size() > maxFileSize {
+		return nil, errTooLarge
+	}
+	return os.ReadFile(path)
+}
+
+var errTooLarge = fmt.Errorf("larger than %d MB", maxFileSize>>20)
+
+// Save writes a record to <id>.json and returns it with its timestamps updated.
+// ModifiedAt means last edited: new simulation results alone do not advance it.
+func Save(r Record) (Record, error) {
+	path, err := recordPath(r.ID)
+	if err != nil {
+		return r, err
+	}
+	if err := r.validate(); err != nil {
 		return r, err
 	}
 	now := time.Now()
 	if r.CreatedAt.IsZero() {
 		r.CreatedAt = now
 	}
-	r.ModifiedAt = now
 	r.SchemaVersion = schemaVersion
+	if old, err := readRecord(path); err == nil && sameContent(old, r) {
+		r.ModifiedAt = old.ModifiedAt
+	} else {
+		r.ModifiedAt = now
+	}
 	b, err := json.MarshalIndent(r, "", "  ")
 	if err != nil {
 		return r, err
 	}
-	return r, replaceFile(filepath.Join(dir, r.ID+".json"), b)
+	if len(b) > maxFileSize {
+		return r, errTooLarge
+	}
+	return r, replaceFile(path, b)
+}
+
+// sameContent compares everything the user can edit.
+func sameContent(a, b Record) bool {
+	a.Results, b.Results = nil, nil
+	a.ModifiedAt, b.ModifiedAt = time.Time{}, time.Time{}
+	x, errX := json.Marshal(a)
+	y, errY := json.Marshal(b)
+	return errX == nil && errY == nil && bytes.Equal(x, y)
 }
 
 // replaceFile swaps in the new content in one step, so an interrupted save
-// leaves the previous file intact.
+// leaves the previous file intact. CreateTemp makes it private to the user.
 func replaceFile(path string, b []byte) error {
 	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
 	if err != nil {
@@ -139,9 +220,6 @@ func replaceFile(path string, b []byte) error {
 	}
 	defer os.Remove(f.Name()) // fails harmlessly once the file has been renamed
 	_, err = f.Write(b)
-	if err == nil {
-		err = f.Chmod(0o644)
-	}
 	if err == nil {
 		err = f.Sync()
 	}
@@ -156,11 +234,11 @@ func replaceFile(path string, b []byte) error {
 
 // Delete removes a record's file. A missing file is treated as success.
 func Delete(id string) error {
-	dir, err := Dir()
+	path, err := recordPath(id)
 	if err != nil {
 		return err
 	}
-	err = os.Remove(filepath.Join(dir, id+".json"))
+	err = os.Remove(path)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -240,10 +318,10 @@ func uniqueSlug(name string, existing []Record) string {
 // fileExists also finds files that List could not read and ones written by
 // another copy of the app.
 func fileExists(id string) bool {
-	dir, err := Dir()
+	path, err := recordPath(id)
 	if err != nil {
 		return false
 	}
-	_, err = os.Lstat(filepath.Join(dir, id+".json"))
+	_, err = os.Lstat(path)
 	return err == nil
 }

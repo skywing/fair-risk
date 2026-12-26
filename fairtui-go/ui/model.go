@@ -573,12 +573,8 @@ func (m *Model) loadRecord(rec store.Record) {
 	m.running = true
 	m.scenario = copyScenario(rec.Scenario)
 	m.inputs = rec.Inputs
-	limitVuln(&m.inputs)
 	m.drivers = rec.Drivers
 	m.future = copyFuture(rec.Future)
-	if m.future != nil {
-		limitVuln(&m.future.Inputs)
-	}
 	m.editFuture = false
 	m.run = nil
 	m.futureRun = nil
@@ -863,10 +859,6 @@ func moneyShort(v float64) string {
 	}
 }
 
-// maxNum is the largest number that can be typed. Far larger ones overflow the
-// simulation's sums and squares, and the result cannot be saved.
-const maxNum = 1e15
-
 func parseNum(s string) (float64, bool) {
 	t := strings.ToLower(strings.TrimSpace(s))
 	t = strings.NewReplacer("$", "", ",", "", "_", "", " ", "").Replace(t)
@@ -893,7 +885,7 @@ func parseNum(s string) (float64, bool) {
 	if pct {
 		n /= 100
 	}
-	if math.IsNaN(n) || math.Abs(n) > maxNum {
+	if math.IsNaN(n) || math.Abs(n) > data.MaxNumber {
 		return 0, false
 	}
 	return n, true

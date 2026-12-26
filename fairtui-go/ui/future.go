@@ -47,13 +47,6 @@ func copyFuture(f *data.FutureState) *data.FutureState {
 	return &c
 }
 
-// limitVuln keeps a probability at or below 1; older files may hold more.
-func limitVuln(in *data.Inputs) {
-	in.Vuln.Min = min(in.Vuln.Min, 1)
-	in.Vuln.Mode = min(in.Vuln.Mode, 1)
-	in.Vuln.Max = min(in.Vuln.Max, 1)
-}
-
 // toggleFuture switches the Inputs tab between the two states, creating the
 // future one as a copy of current the first time.
 func (m *Model) toggleFuture() tea.Cmd {
