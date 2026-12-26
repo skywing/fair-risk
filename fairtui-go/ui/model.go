@@ -3,6 +3,7 @@ package ui
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -203,11 +204,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case simDoneMsg:
-		m.running = false
 		if msg.id != m.activeID { // another scenario was opened during the run
-			m.syncViewport()
 			return m, nil
 		}
+		m.running = false
 		r := msg.run
 		m.run = &r
 		m.tornado = msg.tornado
@@ -235,6 +235,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.removeRecord(msg.id)
 			if msg.id == m.activeID {
 				m.activeID = "" // avoid resurrecting the file on the next edit
+				m.running = false // its result will be dropped
 			}
 			if n := len(m.filteredRecords()); m.regSel >= n && m.regSel > 0 {
 				m.regSel = n - 1
@@ -390,7 +391,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.input.Width = 14
 			switch f.group {
 			case "control":
-				m.input.Width = 24
+				m.input.Width = min(24, max(8, m.colInner(2)-16)) // the rest of the row takes 16
 				m.input.SetValue(m.future.Control)
 			case "cost":
 				m.input.SetValue(strconv.FormatFloat(m.future.AnnualCost, 'f', -1, 64))
@@ -566,7 +567,8 @@ func (m Model) handleRegisterKey(k string) (tea.Model, tea.Cmd, bool) {
 // to fire a fresh simulation so the downstream tabs reflect it.
 func (m *Model) loadRecord(rec store.Record) {
 	m.activeID = rec.ID
-	m.scenario = rec.Scenario
+	m.running = true
+	m.scenario = copyScenario(rec.Scenario)
 	m.inputs = rec.Inputs
 	limitVuln(&m.inputs)
 	m.drivers = rec.Drivers
@@ -637,6 +639,14 @@ func (m Model) persistCmd() tea.Cmd {
 	}
 }
 
+// copyScenario keeps the live scenario's lists separate from records that are
+// being saved in the background.
+func copyScenario(sc data.Scenario) data.Scenario {
+	sc.Readiness = slices.Clone(sc.Readiness)
+	sc.Asset.Regulated = slices.Clone(sc.Asset.Regulated)
+	return sc
+}
+
 // activeRecord assembles a store.Record from the current in-memory state,
 // preserving the existing CreatedAt/Name from the known record metadata.
 func (m Model) activeRecord() store.Record {
@@ -654,7 +664,7 @@ func (m Model) activeRecord() store.Record {
 	} else if rec.Name == "" {
 		rec.Name = m.scenario.ID
 	}
-	rec.Scenario = m.scenario
+	rec.Scenario = copyScenario(m.scenario)
 	rec.Inputs = m.inputs
 	rec.Drivers = m.drivers
 	rec.Future = copyFuture(m.future)

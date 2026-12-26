@@ -224,7 +224,7 @@ func TestSim_LateResultForAnotherScenarioIsDropped(t *testing.T) {
 	m := inputsModel()
 	m.activeID, m.running = "b", true
 	next, cmd := m.Update(late)
-	if got := next.(Model); got.run != nil || cmd != nil || got.running {
+	if got := next.(Model); got.run != nil || cmd != nil || !got.running {
 		t.Errorf("late result: run %v, saved %v, running %v", got.run, cmd != nil, got.running)
 	}
 }
@@ -338,5 +338,50 @@ func TestHugeNumber_ScenarioStillSaves(t *testing.T) {
 func TestParseNum_AcceptsLargeRealAmounts(t *testing.T) {
 	if v, ok := parseNum("$900,000,000m"); !ok || v != 9e14 {
 		t.Errorf("got %v, %v", v, ok)
+	}
+}
+
+// Opening a scenario starts its run, and deleting it leaves nothing to wait for.
+func TestRunning_FollowsTheActiveScenario(t *testing.T) {
+	m := inputsModel()
+	m.loadRecord(store.Record{ID: "a", Inputs: data.DefaultInputs()})
+	if !m.running {
+		t.Error("opening a scenario does not show its run")
+	}
+	next, _ := m.Update(deletedMsg{id: "a"})
+	if next.(Model).running {
+		t.Error("still waiting for a deleted scenario's run")
+	}
+}
+
+func TestRecordBeingSaved_SharesNoScenarioData(t *testing.T) {
+	sc := data.DefaultScenario()
+	stored := store.Record{ID: "a", Scenario: sc, Inputs: data.DefaultInputs()}
+	ok, tag := sc.Readiness[0].OK, sc.Asset.Regulated[len(sc.Asset.Regulated)-1]
+	m := inputsModel()
+	m.loadRecord(stored)
+	saving := m.activeRecord()
+	m.toggleReadiness("0")
+	m.removeLastRegulated()
+	m.addRegulated("SOX")
+	for name, rec := range map[string]store.Record{"stored": stored, "being saved": saving} {
+		if got := rec.Scenario; got.Readiness[0].OK != ok || got.Asset.Regulated[len(got.Asset.Regulated)-1] != tag {
+			t.Errorf("a later edit changed the record %s", name)
+		}
+	}
+	if m.scenario.Readiness[0].OK == ok {
+		t.Error("the edit was lost")
+	}
+}
+
+func TestControlName_DoesNotWrapWhileTyping(t *testing.T) {
+	for _, width := range []int{80, 100, 160} {
+		m := at(press(inputsModel(), "f"), selControl)
+		m.width = width
+		view := press(m, "enter", "a much longer control name than fits").viewInputs()
+		_, below, _ := strings.Cut(view, "control  [")
+		if gap := strings.Count(strings.Split(below, "yearly cost")[0], "\n"); gap != 1 {
+			t.Errorf("width %d: the name takes %d lines:\n%s", width, gap, view)
+		}
 	}
 }

@@ -144,7 +144,7 @@ func (m Model) plan() *content.Plan {
 	if m.future == nil {
 		return nil
 	}
-	return &content.Plan{Control: m.future.Control, Comparison: m.comparison()}
+	return &content.Plan{Future: *m.future, Comparison: m.comparison()}
 }
 
 // signed formats a rounded change with an explicit sign, and none for zero.

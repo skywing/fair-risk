@@ -28,7 +28,7 @@ type Comparison struct {
 // Plan is the scenario's future state as reported outside Results. Comparison
 // is nil while the inputs have changed since the last run.
 type Plan struct {
-	Control    string
+	Future     data.FutureState
 	Comparison *Comparison
 }
 
@@ -87,7 +87,10 @@ func directorPlan(c Comparison) (metric, statement string) {
 		}
 		by := ""
 		if pct, ok := c.CutPercent(); ok {
-			by = fmt.Sprintf(" by about %.0f%%", math.Abs(pct))
+			by = " by less than 1%"
+			if r := math.Round(math.Abs(pct)); r >= 1 {
+				by = fmt.Sprintf(" by about %.0f%%", r)
+			}
 		}
 		effect = fmt.Sprintf("would %s ALE%s, from %s to %s", verb, by, cur, fut)
 	}
@@ -102,7 +105,7 @@ func comparisonMarkdown(p *Plan) string {
 	if p == nil {
 		return ""
 	}
-	head := "\n## current vs future (per year)\n- control     : " + Or(p.Control, "planned control") + "\n"
+	head := "\n## current vs future (per year)\n- control     : " + Or(p.Future.Control, "planned control") + "\n"
 	c := p.Comparison
 	if c == nil {
 		return head + "\n" + StaleNotice + "\n"

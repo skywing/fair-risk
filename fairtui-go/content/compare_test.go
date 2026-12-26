@@ -105,7 +105,9 @@ func TestJSON_Comparison(t *testing.T) {
 	}
 }
 
-func planOf(c *Comparison) *Plan { return &Plan{Control: c.Control, Comparison: c} }
+func planOf(c *Comparison) *Plan {
+	return &Plan{Future: *examplePlan(c.AnnualCost), Comparison: c}
+}
 
 func director(t *testing.T, c *Comparison) Card {
 	return card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), planOf(c)), "Director")
@@ -141,7 +143,7 @@ func TestDirector_PlanWithNoEffect(t *testing.T) {
 }
 
 func TestStalePlan_IsReportedNotDropped(t *testing.T) {
-	sc, in, stale := data.DefaultScenario(), data.DefaultInputs(), &Plan{Control: "hardware keys"}
+	sc, in, stale := data.DefaultScenario(), data.DefaultInputs(), &Plan{Future: *examplePlan(0)}
 	assertHas(t, ExportMarkdown(sc, in, makeRun(10), stale), "## current vs future", "hardware keys", StaleNotice)
 	assertHas(t, ExportJSON(sc, in, makeRun(10), stale), `"comparison_status": "`+StaleNotice)
 	c := card(t, Cards(sc, mostlyZeroRun(), in, stale), "Director")
@@ -153,4 +155,35 @@ func TestStalePlan_IsReportedNotDropped(t *testing.T) {
 
 func TestMarkdown_ExplainsExactAndSimulated(t *testing.T) {
 	assertHas(t, ExportMarkdown(data.DefaultScenario(), data.DefaultInputs(), makeRun(10), planOf(exampleComparison(0))), ComparisonNote)
+}
+
+func TestJSON_IncludesFutureEstimates(t *testing.T) {
+	sc, in, future := data.DefaultScenario(), data.DefaultInputs(), examplePlan(50_000)
+	for name, plan := range map[string]*Plan{
+		"compared":    {Future: *future, Comparison: exampleComparison(50_000)},
+		"out of date": {Future: *future},
+	} {
+		var got struct {
+			Future *data.FutureState `json:"future"`
+		}
+		if err := json.Unmarshal([]byte(ExportJSON(sc, in, makeRun(10), plan)), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Future == nil || *got.Future != *future {
+			t.Errorf("%s: future = %+v, want %+v", name, got.Future, future)
+		}
+	}
+	if s := ExportJSON(sc, in, makeRun(10), nil); strings.Contains(s, `"future"`) {
+		t.Error("payload has a future key without a future state")
+	}
+}
+
+func TestDirector_TinyChange(t *testing.T) {
+	for mode, verb := range map[float64]string{0.549: "cut", 0.551: "raise"} {
+		plan := examplePlan(0)
+		plan.Inputs.Vuln.Mode = mode
+		run := &engine.RunResult{Stats: engine.Stats{N: 1}}
+		s := director(t, Compare(data.DefaultInputs(), run, plan, run)).Statement
+		assertHas(t, s, verb+" ALE by less than 1%")
+	}
 }

@@ -122,7 +122,7 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) 
 
 	if plan != nil {
 		directorMetric = ale
-		director = fmt.Sprintf("A planned control (%s) is recorded for this scenario. %s", Or(plan.Control, "not named"), StaleNotice)
+		director = fmt.Sprintf("A planned control (%s) is recorded for this scenario. %s", Or(plan.Future.Control, "not named"), StaleNotice)
 		if plan.Comparison != nil {
 			directorMetric, director = directorPlan(*plan.Comparison)
 		}
@@ -238,10 +238,13 @@ func ExportJSON(sc data.Scenario, in data.Inputs, run *engine.RunResult, plan *P
 	} else {
 		payload["results"] = nil
 	}
-	if plan != nil && plan.Comparison != nil {
-		payload["comparison"] = plan.Comparison
-	} else if plan != nil {
-		payload["comparison_status"] = StaleNotice
+	if plan != nil {
+		payload["future"] = plan.Future
+		if plan.Comparison != nil {
+			payload["comparison"] = plan.Comparison
+		} else {
+			payload["comparison_status"] = StaleNotice
+		}
 	}
 	b, _ := json.MarshalIndent(payload, "", "  ")
 	return string(b)
