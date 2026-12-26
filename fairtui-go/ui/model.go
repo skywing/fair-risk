@@ -291,7 +291,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	if m.popup != nil {
-		return m.popup.key(m, k)
+		return m.popup.key(m, msg)
 	}
 
 	if m.editing {

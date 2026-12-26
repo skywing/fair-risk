@@ -53,8 +53,8 @@ func addMonths(d time.Time, n int) time.Time {
 	return first.AddDate(0, 0, min(d.Day(), first.AddDate(0, 1, -1).Day())-1)
 }
 
-func (c *calendar) key(m Model, k string) (tea.Model, tea.Cmd) {
-	switch k {
+func (c *calendar) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
 	case "left", "h":
 		m.popup = c.on(c.day.AddDate(0, 0, -1))
 	case "right", "l":

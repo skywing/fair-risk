@@ -11,7 +11,7 @@ import (
 // popup is a picker drawn over the current tab. While one is open it gets every
 // key except ctrl+c. It closes by setting m.popup to nil or by calling m.pick.
 type popup interface {
-	key(m Model, k string) (tea.Model, tea.Cmd)
+	key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd)
 	view(m Model) string
 }
 

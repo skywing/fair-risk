@@ -8,6 +8,7 @@ The Scenario tab edits the scenario's description, asset, threat, and readiness 
 - `scenario-horizon` cycles a fixed list of horizons.
 - `scenario-reviewed` picks the review date from a calendar, from three years back to one year ahead.
 - `scenario-kind` picks the asset kind from the list in `reference-data/asset-kind.yaml`.
+- `scenario-kind-search` filters that list by category as the user types.
 - `scenario-tags` adds and removes regulated-framework tags.
 - `scenario-ready` toggles readiness items and shows progress.
 
@@ -28,6 +29,8 @@ Preconditions: baseline.
 - **Calendar limits.** `$FV keys $RUN Enter { { { { {`, `$FV shot $RUN calendar-first`, `$FV keys $RUN } } } } } }`, `$FV shot $RUN calendar-last`, `$FV keys $RUN Escape`. The selected day stops at the first and last date shown under the month.
 - **Asset kind.** `$FV keys $RUN 2 Down Down Down Down Down Down Down Enter`, `$FV wait $RUN "Asset kind · 56 of 100"`, `$FV shot $RUN scenario-kind`, `$FV keys $RUN Right Down`, `$FV shot $RUN scenario-kind-moved`, `$FV keys $RUN Enter`, `$FV wait $RUN "[Gas terminal / Public Terminal]"`, `$FV waitstore $RUN insider-exfil-2026 '"kind": "Gas terminal / Public Terminal"'`.
 - **Cancel the list.** `$FV keys $RUN Enter Down Down Escape`, `$FV gone $RUN "of 100"`, `$FV wait $RUN "[Gas terminal / Public Terminal]"`.
+- **Search the list.** `$FV keys $RUN Enter /`, `$FV type $RUN "data"`, `$FV gone $RUN "Gas terminal  "`, `$FV shot $RUN scenario-kind-search`, `$FV type $RUN "zzz"`, `$FV wait $RUN "no category matches this search"`, `$FV keys $RUN C-u`, `$FV type $RUN "mail"`, `$FV wait $RUN "1 of 1"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[Mail / Server]"`, `$FV waitstore $RUN insider-exfil-2026 '"kind": "Mail / Server"'`.
+- **Leave the search.** `$FV keys $RUN Enter /`, `$FV type $RUN "vpn"`, `$FV keys $RUN Escape`, `$FV wait $RUN "of 100"`, `$FV keys $RUN Escape`, `$FV gone $RUN "of 100"`, `$FV wait $RUN "[Mail / Server]"`.
 - **Records shorthand.** `$FV keys $RUN 2 Down Down Down Down Down Down Down Down Enter C-u`, `$FV type $RUN "1.5M"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[1,500,000]"`.
 - **Add tag.** `$FV keys $RUN Down Enter`, `$FV type $RUN "SOX"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[SOX]"`, `$FV waitstore $RUN insider-exfil-2026 '"SOX"'`.
 - **Remove tag.** The tag editor is still open and empty. `$FV keys $RUN BSpace`, `$FV gone $RUN "[SOX]"`, `$FV keys $RUN Escape`.
