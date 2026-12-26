@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -278,5 +279,32 @@ func TestList_SkipsMalformed(t *testing.T) {
 	}
 	if len(recs) != 1 {
 		t.Errorf("expected 1 good record; got %d", len(recs))
+	}
+}
+
+func TestRecord_FutureRoundTrip(t *testing.T) {
+	home := useTempHome(t)
+	rec := NewRecord("Plan", nil)
+	if _, err := Save(rec); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(home, ".fairtui", "scenarios", "plan.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), `"future"`) {
+		t.Error("a scenario without a future state gained a future key")
+	}
+	want := data.FutureState{Control: "hardware keys", AnnualCost: 52500, Inputs: data.DefaultInputs()}
+	rec.Future = &want
+	if _, err := Save(rec); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load("plan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Future == nil || *got.Future != want {
+		t.Errorf("future = %+v, want %+v", got.Future, want)
 	}
 }

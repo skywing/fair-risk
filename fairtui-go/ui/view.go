@@ -491,11 +491,12 @@ func (m Model) viewInputs() string {
 	}
 	lm := m.factorBlock(2, "primary", "Primary Loss", "USD/event", "money", inner) + "\n\n" +
 		m.factorBlock(3, "secondary", "Secondary Loss", "USD/event", "money", inner) + "\n\n" +
-		m.scalarRow(12, "P(secondary | loss)", fmtField(inputFields()[12], m.inputs.PSE)) + "\n" +
-		m.scalarRow(13, "PERT concentration λ", fmtField(inputFields()[13], m.inputs.Lambda))
+		m.scalarRow(12, "P(secondary | loss)", fmtField(inputFields()[12], m.editedInputs().PSE)) + "\n" +
+		m.scalarRow(13, "PERT concentration λ", fmtField(inputFields()[13], m.editedInputs().Lambda)) +
+		m.planRows(inner)
 	left := m.gapRight(m.panel("◆ loss event frequency · LEF = TEF × Vuln", lef, inner, pal["blue"]))
 	right := m.panel("◇ loss magnitude · LM = Primary + p·Secondary", lm, inner, pal["peach"])
-	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+	return m.stateLine() + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 }
 
 func (m Model) factorBlock(gi int, key, label, unit, kind string, inner int) string {
@@ -542,14 +543,18 @@ func (m Model) valueCell(idx int, tag, text string) string {
 	} else {
 		body = "[" + text + "]"
 	}
+	color, mark := pal["text"], ""
+	if m.differsFromCurrent(idx) {
+		color, mark = pal["yellow"], m.fgb(pal["yellow"], "*")
+	}
 	if selected {
 		return lipgloss.NewStyle().Foreground(lipgloss.Color(pal["bg"])).
-			Background(lipgloss.Color(pal["lavender"])).Bold(true).Render(body)
+			Background(lipgloss.Color(pal["lavender"])).Bold(true).Render(body) + mark
 	}
 	if tag != "" {
-		return m.fg(pal["overlay"], tag) + " " + m.fg(pal["text"], "["+text+"]")
+		return m.fg(pal["overlay"], tag) + " " + m.fg(color, "["+text+"]") + mark
 	}
-	return m.fg(pal["text"], body)
+	return m.fg(color, body) + mark
 }
 
 // ── simulate ─────────────────────────────────────────────────────────────────

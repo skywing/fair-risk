@@ -41,6 +41,7 @@ type Record struct {
 	Scenario      data.Scenario `json:"scenario"`
 	Inputs        data.Inputs   `json:"inputs"`
 	Drivers       data.Drivers  `json:"drivers"`
+	Future        *data.FutureState `json:"future,omitempty"`
 	Results       *Summary      `json:"results,omitempty"`
 	CreatedAt     time.Time     `json:"created_at"`
 	ModifiedAt    time.Time     `json:"modified_at"`

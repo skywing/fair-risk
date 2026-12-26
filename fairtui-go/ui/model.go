@@ -56,6 +56,10 @@ type Model struct {
 	drivers  data.Drivers
 	register []data.RiskRow
 
+	future            *data.FutureState // planned state; nil when there is none
+	editFuture        bool              // the Inputs tab is showing the future state
+	futureDeleteArmed bool              // first 'x' arms, second 'x' removes
+
 	run     *engine.RunResult
 	tornado []engine.SensRow
 	running bool
@@ -83,12 +87,17 @@ type Model struct {
 	status         string // transient feedback line on the register screen
 }
 
-// New constructs the initial model, loading (or seeding) the scenario store and
-// landing on the register screen.
-func New() Model {
+func newInput() textinput.Model {
 	ti := textinput.New()
 	ti.Prompt = "› "
 	ti.CharLimit = 0 // no limit — long fields (narrative, controls) must not truncate
+	return ti
+}
+
+// New constructs the initial model, loading (or seeding) the scenario store and
+// landing on the register screen.
+func New() Model {
+	ti := newInput()
 
 	search := textinput.New()
 	search.Prompt = "search ▸ "
@@ -130,11 +139,7 @@ func New() Model {
 
 	// Load the most-recent record as the active scenario so the other tabs and
 	// the initial simulation have data even though we open on the register.
-	active := recs[0]
-	m.activeID = active.ID
-	m.scenario = active.Scenario
-	m.inputs = active.Inputs
-	m.drivers = active.Drivers
+	m.loadRecord(recs[0])
 	m.tab = tabRegister
 
 	return m
@@ -251,6 +256,11 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 
+	if k != "x" && m.futureDeleteArmed {
+		m.futureDeleteArmed = false
+		m.syncViewport()
+	}
+
 	// While the register screen is in a text-entry mode (search box or name
 	// prompt), keystrokes feed the field instead of triggering global shortcuts.
 	if m.tab == tabRegister && (m.regPrompt != "" || m.searchFocused) {
@@ -295,9 +305,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.syncViewport()
 		return m, nil
 	case "ctrl+e":
-		// Reset the active scenario's inputs to the example estimates.
-		m.inputs = data.DefaultInputs()
-		m.drivers = data.DefaultDrivers()
+		m.resetInputs()
 		m.syncViewport()
 		return m, m.persistCmd()
 	}
@@ -312,8 +320,19 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return mm, cmd
 		}
 	case tabInputs: // field nav + stepping
-		fields := inputFields()
+		fields := m.fields()
 		switch k {
+		case "f":
+			cmd := m.toggleFuture()
+			m.syncViewport()
+			return m, cmd
+		case "x":
+			if !m.editFuture {
+				return m, nil
+			}
+			cmd := m.removeFuture()
+			m.syncViewport()
+			return m, cmd
 		case "up", "k":
 			if m.sel > 0 {
 				m.sel--
@@ -339,7 +358,15 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "enter":
 			f := fields[m.sel]
 			m.input.Width = 14
-			m.input.SetValue(fmtField(f, m.getField(f)))
+			switch f.group {
+			case "control":
+				m.input.Width = 24
+				m.input.SetValue(m.future.Control)
+			case "cost":
+				m.input.SetValue(strconv.FormatFloat(m.future.AnnualCost, 'f', -1, 64))
+			default:
+				m.input.SetValue(fmtField(f, m.getField(f)))
+			}
 			m.input.Focus()
 			m.input.CursorEnd()
 			m.editing = true
@@ -511,7 +538,13 @@ func (m *Model) loadRecord(rec store.Record) {
 	m.activeID = rec.ID
 	m.scenario = rec.Scenario
 	m.inputs = rec.Inputs
+	limitVuln(&m.inputs)
 	m.drivers = rec.Drivers
+	m.future = copyFuture(rec.Future)
+	if m.future != nil {
+		limitVuln(&m.future.Inputs)
+	}
+	m.editFuture = false
 	m.run = nil
 	m.tornado = nil
 	m.sel = 0
@@ -592,6 +625,7 @@ func (m Model) activeRecord() store.Record {
 	rec.Scenario = m.scenario
 	rec.Inputs = m.inputs
 	rec.Drivers = m.drivers
+	rec.Future = copyFuture(m.future)
 	if m.run != nil {
 		rec.Results = store.SummarizeStats(m.run.Stats)
 	}
@@ -658,15 +692,16 @@ func inputFields() []fieldRef {
 }
 
 func (m *Model) factor(group string) *data.Factor {
+	in := m.editedInputs()
 	switch group {
 	case "tef":
-		return &m.inputs.TEF
+		return &in.TEF
 	case "vuln":
-		return &m.inputs.Vuln
+		return &in.Vuln
 	case "primary":
-		return &m.inputs.Primary
+		return &in.Primary
 	case "secondary":
-		return &m.inputs.Secondary
+		return &in.Secondary
 	}
 	return nil
 }
@@ -674,9 +709,13 @@ func (m *Model) factor(group string) *data.Factor {
 func (m *Model) getField(f fieldRef) float64 {
 	switch f.group {
 	case "pse":
-		return m.inputs.PSE
+		return m.editedInputs().PSE
 	case "lambda":
-		return m.inputs.Lambda
+		return m.editedInputs().Lambda
+	case "control":
+		return 0
+	case "cost":
+		return m.future.AnnualCost
 	}
 	fac := m.factor(f.group)
 	switch f.part {
@@ -693,7 +732,12 @@ func (m *Model) getField(f fieldRef) float64 {
 func (m *Model) setField(f fieldRef, v float64) {
 	switch f.group {
 	case "pse":
-		m.inputs.PSE = clamp01(v)
+		m.editedInputs().PSE = clamp01(v)
+		return
+	case "control":
+		return
+	case "cost":
+		m.future.AnnualCost = max(0, v)
 		return
 	case "lambda":
 		if v < 1 {
@@ -702,7 +746,7 @@ func (m *Model) setField(f fieldRef, v float64) {
 		if v > 10 {
 			v = 10
 		}
-		m.inputs.Lambda = math.Round(v)
+		m.editedInputs().Lambda = math.Round(v)
 		return
 	}
 	fac := m.factor(f.group)
@@ -727,12 +771,19 @@ func (m *Model) setField(f fieldRef, v float64) {
 		if v < fac.Mode {
 			v = fac.Mode
 		}
+		if f.group == "vuln" {
+			v = min(v, 1)
+		}
 		fac.Max = v
 	}
 }
 
 func (m *Model) commitEdit() {
-	f := inputFields()[m.sel]
+	f := m.fields()[m.sel]
+	if f.group == "control" {
+		m.future.Control = strings.TrimSpace(m.input.Value())
+		return
+	}
 	if v, ok := parseNum(m.input.Value()); ok {
 		m.setField(f, v)
 	}
@@ -746,6 +797,9 @@ func fmtField(f fieldRef, v float64) string {
 	}
 	if f.kind == "money" {
 		return moneyShort(v)
+	}
+	if f.kind == "dollars" {
+		return "$" + engine.CommaInt(int(math.Round(v)))
 	}
 	return strconv.FormatFloat(v, 'f', 2, 64)
 }
@@ -783,7 +837,7 @@ func parseNum(s string) (float64, bool) {
 		t = strings.TrimSuffix(t, "m")
 	}
 	n, err := strconv.ParseFloat(t, 64)
-	if err != nil {
+	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
 		return 0, false
 	}
 	n *= mult

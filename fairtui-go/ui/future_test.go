@@ -1,0 +1,185 @@
+package ui
+
+import (
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"fairtui/data"
+	"fairtui/store"
+)
+
+var keyTypes = map[string]tea.KeyType{
+	"up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
+	"enter": tea.KeyEnter, "ctrl+u": tea.KeyCtrlU, "ctrl+e": tea.KeyCtrlE,
+}
+
+func press(m Model, keys ...string) Model {
+	for _, k := range keys {
+		msg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+		if t, ok := keyTypes[k]; ok {
+			msg = tea.KeyMsg{Type: t}
+		}
+		next, _ := m.handleKey(msg)
+		m = next.(Model)
+	}
+	return m
+}
+
+func inputsModel() Model {
+	return Model{tab: tabInputs, width: 160, inputs: data.DefaultInputs(), input: newInput()}
+}
+
+// enterValue replaces the selected field's value by typing.
+func enterValue(m Model, text string) Model {
+	return press(m, "enter", "ctrl+u", text, "enter")
+}
+
+func at(m Model, sel int) Model {
+	m.sel = sel
+	return m
+}
+
+func TestFuture_FirstSwitchCopiesCurrent(t *testing.T) {
+	m := press(inputsModel(), "f")
+	if !m.editFuture || m.future == nil || m.future.Inputs != m.inputs {
+		t.Fatalf("f did not open a copy of current: %+v", m.future)
+	}
+	m = press(m, "f")
+	if m.editFuture || m.future == nil {
+		t.Error("second f should return to current and keep the future")
+	}
+}
+
+func TestFuture_EditsLeaveCurrentAlone(t *testing.T) {
+	m := press(inputsModel(), "f", "right")
+	if m.inputs != data.DefaultInputs() || m.future.Inputs.TEF.Min == m.inputs.TEF.Min {
+		t.Errorf("current %v, future %v", m.inputs.TEF, m.future.Inputs.TEF)
+	}
+}
+
+func TestCurrent_EditsLeaveFutureAlone(t *testing.T) {
+	m := press(inputsModel(), "f", "f", "right")
+	if m.future.Inputs != data.DefaultInputs() || m.inputs == data.DefaultInputs() {
+		t.Errorf("current %v, future %v", m.inputs.TEF, m.future.Inputs.TEF)
+	}
+}
+
+func TestFuture_CostEntry(t *testing.T) {
+	m := enterValue(at(press(inputsModel(), "f"), 15), "52,500")
+	if m.future.AnnualCost != 52500 || !strings.Contains(m.viewInputs(), "$52,500") {
+		t.Errorf("cost = %v", m.future.AnnualCost)
+	}
+	if m = press(m, "enter", "enter"); m.future.AnnualCost != 52500 {
+		t.Errorf("reopening the editor changed the cost to %v", m.future.AnnualCost)
+	}
+	if m = enterValue(m, "abc"); m.future.AnnualCost != 52500 {
+		t.Errorf("junk changed the cost to %v", m.future.AnnualCost)
+	}
+	if m = enterValue(m, "-5"); m.future.AnnualCost != 0 {
+		t.Errorf("negative cost accepted: %v", m.future.AnnualCost)
+	}
+}
+
+func TestFuture_ControlName(t *testing.T) {
+	m := enterValue(at(press(inputsModel(), "f"), 14), "hardware keys")
+	before := *m.future
+	m = press(m, "left", "right")
+	if m.future.Control != "hardware keys" || *m.future != before {
+		t.Errorf("future = %+v", *m.future)
+	}
+}
+
+func TestFuture_LeavingClampsSelection(t *testing.T) {
+	if m := press(at(press(inputsModel(), "f"), 15), "f"); m.sel > 13 {
+		t.Errorf("sel = %d is past the last current field", m.sel)
+	}
+}
+
+func TestFuture_Reset(t *testing.T) {
+	m := press(inputsModel(), "right", "f", "right")
+	m.future.Control, m.future.AnnualCost = "keys", 10
+	cur := m.inputs
+	m = press(m, "ctrl+e")
+	if m.inputs != cur || *m.future != (data.FutureState{Inputs: cur}) {
+		t.Errorf("reset in future: current %+v, future %+v", m.inputs, *m.future)
+	}
+	m.tab = tabSimulate
+	if m = press(m, "ctrl+e"); m.inputs != data.DefaultInputs() || m.future.Inputs != cur {
+		t.Error("reset on another tab should reset current only")
+	}
+}
+
+func TestFuture_RemoveNeedsSecondX(t *testing.T) {
+	m := press(inputsModel(), "f")
+	if got := press(m, "x", "down", "x"); got.future == nil {
+		t.Error("removed without two x presses in a row")
+	}
+	if got := press(m, "x", "4", "3", "x"); got.future == nil {
+		t.Error("changing tabs did not disarm removal")
+	}
+	if got := press(m, "x"); got.future == nil || !strings.Contains(got.viewInputs(), "press x again to remove the future state") {
+		t.Error("first x should only ask")
+	}
+	if got := press(m, "x", "x"); got.future != nil || got.editFuture {
+		t.Error("second x did not remove the future state")
+	}
+	if got := press(m, "f", "x", "x"); got.future == nil {
+		t.Error("x in current removed the future state")
+	}
+}
+
+func TestFuture_RecordIsACopy(t *testing.T) {
+	m := press(inputsModel(), "f")
+	m.activeID = "a"
+	rec := m.activeRecord()
+	m.future.AnnualCost = 99
+	if rec.Future == nil || rec.Future.AnnualCost != 0 {
+		t.Error("a record being saved shares memory with the live future state")
+	}
+	m.loadRecord(rec)
+	m.future.AnnualCost = 99
+	if rec.Future.AnnualCost != 0 {
+		t.Error("the loaded future state shares memory with its record")
+	}
+}
+
+func TestLoadRecord_StartsInCurrent(t *testing.T) {
+	m := press(inputsModel(), "f")
+	m.loadRecord(store.Record{ID: "b", Inputs: data.DefaultInputs()})
+	if m.editFuture || m.future != nil {
+		t.Error("the previous scenario's future state is still open")
+	}
+}
+
+func TestVulnerability_LimitedToOne(t *testing.T) {
+	m := enterValue(at(inputsModel(), 5), "55")
+	if m.inputs.Vuln.Max != 1 {
+		t.Errorf("Vuln max = %v", m.inputs.Vuln.Max)
+	}
+	bad := data.DefaultInputs()
+	bad.Vuln.Max = 55
+	m.loadRecord(store.Record{Inputs: bad, Future: &data.FutureState{Inputs: bad}})
+	if m.inputs.Vuln.Max != 1 || m.future.Inputs.Vuln.Max != 1 {
+		t.Errorf("loaded Vuln max = %v and %v", m.inputs.Vuln.Max, m.future.Inputs.Vuln.Max)
+	}
+}
+
+func TestParseNum_RejectsNonFinite(t *testing.T) {
+	for _, s := range []string{"nan", "inf", "-inf"} {
+		if v, ok := parseNum(s); ok {
+			t.Errorf("parseNum(%q) = %v; a non-finite value cannot be saved", s, v)
+		}
+	}
+}
+
+func TestFuture_ViewMarksChanges(t *testing.T) {
+	m := press(inputsModel(), "f", "down", "right")
+	if v := m.viewInputs(); !strings.Contains(v, "[0.30]*") || !strings.Contains(v, "* differs from Current") {
+		t.Errorf("changed value is not marked:\n%s", v)
+	}
+	if v := press(m, "f").viewInputs(); strings.Contains(v, "*") {
+		t.Errorf("current shows change marks:\n%s", v)
+	}
+}
