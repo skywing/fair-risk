@@ -850,6 +850,10 @@ func moneyShort(v float64) string {
 	}
 }
 
+// maxNum is the largest number that can be typed. Far larger ones overflow the
+// simulation's sums and squares, and the result cannot be saved.
+const maxNum = 1e15
+
 func parseNum(s string) (float64, bool) {
 	t := strings.ToLower(strings.TrimSpace(s))
 	t = strings.NewReplacer("$", "", ",", "", "_", "", " ", "").Replace(t)
@@ -869,12 +873,15 @@ func parseNum(s string) (float64, bool) {
 		t = strings.TrimSuffix(t, "m")
 	}
 	n, err := strconv.ParseFloat(t, 64)
-	if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+	if err != nil {
 		return 0, false
 	}
 	n *= mult
 	if pct {
 		n /= 100
+	}
+	if math.IsNaN(n) || math.Abs(n) > maxNum {
+		return 0, false
 	}
 	return n, true
 }

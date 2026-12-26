@@ -168,7 +168,7 @@ func TestVulnerability_LimitedToOne(t *testing.T) {
 }
 
 func TestParseNum_RejectsNonFinite(t *testing.T) {
-	for _, s := range []string{"nan", "inf", "-inf"} {
+	for _, s := range []string{"nan", "inf", "-inf", "1e308k", "-1e308m"} {
 		if v, ok := parseNum(s); ok {
 			t.Errorf("parseNum(%q) = %v; a non-finite value cannot be saved", s, v)
 		}
@@ -303,4 +303,40 @@ func TestStalePlan_ShownInExportsAndBriefing(t *testing.T) {
 
 func TestHelp_SaysWhatResetDoesToAPlan(t *testing.T) {
 	assertView(t, inputsModel().helpView(), "future: back to current")
+}
+
+// A number too large to calculate with must not stop the scenario from saving.
+func TestHugeNumber_ScenarioStillSaves(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	for name, tc := range map[string]struct {
+		sel  int
+		text string
+	}{
+		"cost with suffix":  {15, "1e308k"},
+		"loss with suffix":  {8, "1e308k"},
+		"loss, no suffix":   {8, "1e308"},
+		"loss, squares big": {8, "1e200"},
+	} {
+		m := plannedModel(50_000)
+		m = ran(enterValue(at(m, tc.sel), tc.text))
+		if msg := m.persistCmd()().(savedMsg); msg.err != nil {
+			t.Errorf("%s: %s: %v", name, tc.text, msg.err)
+		}
+		if m.future.AnnualCost != 50_000 {
+			t.Errorf("%s: cost changed to %v", name, m.future.AnnualCost)
+		}
+		m = press(m, "f") // the same value typed into Current
+		if tc.sel == 8 {
+			m = ran(enterValue(at(m, tc.sel), tc.text))
+			if msg := m.persistCmd()().(savedMsg); msg.err != nil {
+				t.Errorf("%s in current: %s: %v", name, tc.text, msg.err)
+			}
+		}
+	}
+}
+
+func TestParseNum_AcceptsLargeRealAmounts(t *testing.T) {
+	if v, ok := parseNum("$900,000,000m"); !ok || v != 9e14 {
+		t.Errorf("got %v, %v", v, ok)
+	}
 }
