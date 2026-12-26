@@ -2,11 +2,14 @@
 package ui
 
 import (
+	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
@@ -22,12 +25,16 @@ var (
 	tabGlyphs = []string{"≡", "◆", "◇", "◈", "✦", "▦", "✉", "↗"}
 )
 
-// Tab indices (the register screen is the new first tab/landing).
+// Tab indices, in the order of tabs.
 const (
 	tabRegister = 0
 	tabScenario = 1
 	tabInputs   = 2
 	tabSimulate = 3
+	tabResults  = 4
+	tabHeatmap  = 5
+	tabComms    = 6
+	tabExport   = 7
 )
 
 // simDoneMsg is delivered when a Monte Carlo run finishes.
@@ -47,8 +54,9 @@ type savedMsg struct {
 	err error
 }
 type deletedMsg struct {
-	id  string
-	err error
+	id        string
+	wasActive bool
+	err       error
 }
 
 // Model is the full application state.
@@ -61,9 +69,15 @@ type Model struct {
 	inputs   data.Inputs
 	drivers  data.Drivers
 
-	future            *data.FutureState // planned state; nil when there is none
-	editFuture        bool              // the Inputs tab is showing the future state
-	futureDeleteArmed bool              // first 'x' arms, second 'x' removes
+	future     *data.FutureState // planned state; nil when there is none
+	editFuture bool              // the Inputs tab is showing the future state
+
+	armed   string // key that must be pressed again to confirm; any other key cancels
+	armedID string // the scenario that key acts on
+	notice  string // feedback in the footer until the next key
+
+	saves    *saver
+	saveErrs map[string]error // last failed save by scenario ID; copied, never changed in place
 
 	run     *engine.RunResult
 	tornado []engine.SensRow
@@ -84,17 +98,17 @@ type Model struct {
 	showHelp  bool
 
 	// risk register (scenario store)
-	storeDir       string
-	records        []store.Record // saved scenarios, newest-modified first
-	unreadable     []string       // store files that could not be read at startup
-	activeID       string         // ID of the scenario currently loaded; "" if none
-	regSel         int            // selected row on the register screen
-	search         textinput.Model
-	searchFocused  bool
-	nameInput      textinput.Model
-	regPrompt      string // "", "new", or "rename"
-	regDeleteArmed bool   // first 'd' arms, second 'd' deletes
-	status         string // transient feedback line on the register screen
+	storeDir      string
+	records       []store.Record // saved scenarios, newest-modified first
+	unreadable    []string       // store files that could not be read at startup
+	activeID      string         // ID of the scenario currently loaded; "" if none
+	regSel        int            // selected row on the register screen
+	search        textinput.Model
+	searchFocused bool
+	nameInput     textinput.Model
+	regPrompt     string // "", "new", or "rename"
+	renameID      string // the scenario being renamed
+	status        string // transient feedback line on the register screen
 }
 
 func newInput() textinput.Model {
@@ -115,7 +129,6 @@ func New() Model {
 
 	nameInput := textinput.New()
 	nameInput.Prompt = "name ▸ "
-	nameInput.CharLimit = 48
 
 	vp := viewport.New(80, 20)
 
@@ -126,6 +139,7 @@ func New() Model {
 		nameInput:  nameInput,
 		vp:         vp,
 		running:    true,
+		saves:      newSaver(),
 	}
 
 	if dir, err := store.Dir(); err != nil {
@@ -145,7 +159,7 @@ func New() Model {
 			recs = []store.Record{saved}
 		} else {
 			recs = []store.Record{seed}
-			m.status = "seed save failed: " + err.Error()
+			m.saveErrs = map[string]error{seed.ID: err}
 		}
 	}
 	m.records = recs
@@ -158,9 +172,9 @@ func New() Model {
 	return m
 }
 
-// Init kicks off a quick initial simulation so every tab has data.
+// Init runs the simulation so every tab has data.
 func (m Model) Init() tea.Cmd {
-	return m.simCmd(min(5000, m.iterations))
+	return m.simCmd(m.iterations)
 }
 
 // simCmd runs the active scenario as it is now; later edits do not affect it.
@@ -222,31 +236,29 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, m.persistCmd()
 
 	case savedMsg:
-		if msg.err != nil {
-			m.status = "save failed: " + msg.err.Error()
-		} else {
+		m.setSaveErr(msg.rec.ID, msg.err)
+		if msg.err == nil {
 			m.upsertRecord(msg.rec)
-			m.status = "saved · " + msg.rec.ModifiedAt.Format("15:04:05")
+			m.status = "saved · " + time.Now().Format("15:04:05")
 		}
 		m.syncViewport()
 		return m, nil
 
 	case deletedMsg:
+		var cmd tea.Cmd
 		if msg.err != nil {
 			m.status = "delete failed: " + msg.err.Error()
+			if msg.wasActive && m.activeID == "" { // still there, so keep saving it
+				m.activeID = msg.id
+				cmd = m.persistCmd()
+			}
 		} else {
+			m.setSaveErr(msg.id, nil)
 			m.removeRecord(msg.id)
-			if msg.id == m.activeID {
-				m.activeID = ""   // avoid resurrecting the file on the next edit
-				m.running = false // its result will be dropped
-			}
-			if n := len(m.filteredRecords()); m.regSel >= n && m.regSel > 0 {
-				m.regSel = n - 1
-			}
 			m.status = "deleted"
 		}
 		m.syncViewport()
-		return m, nil
+		return m, cmd
 
 	case tea.KeyMsg:
 		return m.handleKey(msg)
@@ -259,6 +271,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	k := msg.String()
+	if k == "ctrl+c" {
+		return m, tea.Quit
+	}
+	m.notice = ""
+	if m.armed != "" && k != m.armed {
+		m.armed = ""
+		m.syncViewport()
+	}
 
 	if m.showHelp {
 		if k == "?" || k == "esc" || k == "q" {
@@ -290,11 +310,6 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	}
 
-	if k != "x" && m.futureDeleteArmed {
-		m.futureDeleteArmed = false
-		m.syncViewport()
-	}
-
 	// While the register screen is in a text-entry mode (search box or name
 	// prompt), keystrokes feed the field instead of triggering global shortcuts.
 	if m.tab == tabRegister && (m.regPrompt != "" || m.searchFocused) {
@@ -302,7 +317,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	switch k {
-	case "ctrl+c", "q":
+	case "q":
 		return m, tea.Quit
 	case "?":
 		m.showHelp = true
@@ -310,7 +325,6 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "1", "2", "3", "4", "5", "6", "7", "8":
 		m.tab = int(k[0] - '1')
 		m.sel = 0
-		m.regDeleteArmed = false
 		m.vp.GotoTop()
 		m.syncViewport()
 		return m, nil
@@ -338,10 +352,6 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.themeIdx = (m.themeIdx + 1) % len(data.ThemeOrder)
 		m.syncViewport()
 		return m, nil
-	case "ctrl+e":
-		m.resetInputs()
-		m.syncViewport()
-		return m, m.persistCmd()
 	}
 
 	switch m.tab {
@@ -358,6 +368,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		switch k {
 		case "f":
 			cmd := m.toggleFuture()
+			m.syncViewport()
+			return m, cmd
+		case "ctrl+e":
+			cmd := m.resetInputs()
 			m.syncViewport()
 			return m, cmd
 		case "x":
@@ -392,14 +406,11 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "enter":
 			f := fields[m.sel]
 			m.input.Width = 14
-			switch f.group {
-			case "control":
+			if f.group == "control" {
 				m.input.Width = min(24, max(8, m.colInner(2)-16)) // the rest of the row takes 16
 				m.input.SetValue(m.future.Control)
-			case "cost":
-				m.input.SetValue(strconv.FormatFloat(m.future.AnnualCost, 'f', -1, 64))
-			default:
-				m.input.SetValue(fmtField(f, m.getField(f)))
+			} else { // the exact value, so closing without a change keeps it
+				m.input.SetValue(strconv.FormatFloat(m.getField(f), 'f', -1, 64))
 			}
 			m.input.Focus()
 			m.input.CursorEnd()
@@ -500,26 +511,23 @@ func (m Model) handleRegisterKey(k string) (tea.Model, tea.Cmd, bool) {
 		m.searchFocused = true
 		m.search.Focus()
 		m.search.CursorEnd()
-		m.regDeleteArmed = false
 		m.syncViewport()
 		return m, nil, true
 	case "up", "k":
 		if m.regSel > 0 {
 			m.regSel--
 		}
-		m.regDeleteArmed = false
 		m.syncViewport()
 		return m, nil, true
 	case "down", "j":
 		if m.regSel < len(recs)-1 {
 			m.regSel++
 		}
-		m.regDeleteArmed = false
 		m.syncViewport()
 		return m, nil, true
 	case "enter":
 		if m.regSel < len(recs) {
-			full, err := store.Load(recs[m.regSel].ID)
+			full, err := m.saves.current(recs[m.regSel].ID)
 			if err != nil {
 				m.status = "open failed: " + err.Error()
 				m.syncViewport()
@@ -529,40 +537,42 @@ func (m Model) handleRegisterKey(k string) (tea.Model, tea.Cmd, bool) {
 			m.tab = tabScenario
 			m.vp.GotoTop()
 			m.syncViewport()
-			return m, m.simCmd(min(5000, m.iterations)), true
+			return m, m.simCmd(m.iterations), true
 		}
 		return m, nil, true
 	case "n":
 		m.regPrompt = "new"
 		m.nameInput.SetValue("")
 		m.nameInput.Focus()
-		m.regDeleteArmed = false
 		m.syncViewport()
 		return m, nil, true
 	case "r":
 		if m.regSel < len(recs) {
 			m.regPrompt = "rename"
+			m.renameID = recs[m.regSel].ID
 			m.nameInput.SetValue(recs[m.regSel].Name)
 			m.nameInput.Focus()
 			m.nameInput.CursorEnd()
-			m.regDeleteArmed = false
 			m.syncViewport()
 		}
 		return m, nil, true
 	case "d":
 		if m.regSel < len(recs) {
-			if m.regDeleteArmed {
-				id := recs[m.regSel].ID
-				m.regDeleteArmed = false
-				return m, deleteCmd(id), true
+			if m.armed == "d" {
+				m.armed = ""
+				active := m.armedID == m.activeID
+				if active {
+					m.activeID = "" // nothing may write the file again
+					m.running = false
+				}
+				m.syncViewport()
+				return m, m.deleteCmd(m.armedID, active), true
 			}
-			m.regDeleteArmed = true
-			m.status = "press d again to delete '" + recs[m.regSel].Name + "'"
+			m.armed, m.armedID = "d", recs[m.regSel].ID
 			m.syncViewport()
 		}
 		return m, nil, true
 	}
-	m.regDeleteArmed = false
 	return m, nil, false
 }
 
@@ -599,30 +609,41 @@ func (m *Model) commitPrompt(name string) tea.Cmd {
 		m.tab = tabScenario
 		m.vp.GotoTop()
 		m.syncViewport()
-		return tea.Batch(m.persistCmd(), m.simCmd(min(5000, m.iterations)))
+		return tea.Batch(m.persistCmd(), m.simCmd(m.iterations))
 	case "rename":
-		recs := m.filteredRecords()
-		if m.regSel < len(recs) {
-			id := recs[m.regSel].ID
-			for i := range m.records {
-				if m.records[i].ID == id {
-					m.records[i].Name = name
-					m.records[i].Scenario.Name = name
-					if id == m.activeID {
-						m.scenario.Name = name
-					}
-					rec := m.records[i]
-					m.syncViewport()
-					return func() tea.Msg {
-						saved, err := store.Save(rec)
-						return savedMsg{rec: saved, err: err}
-					}
-				}
-			}
+		if m.renameID == m.activeID {
+			m.scenario.Name = name
+			m.syncViewport()
+			return m.persistCmd()
 		}
+		rec, err := m.saves.current(m.renameID)
+		if err != nil {
+			m.status = "rename failed: " + err.Error()
+			break
+		}
+		rec.Name = name
+		rec.Scenario.Name = name
+		m.syncViewport()
+		return m.saves.queue(rec)
 	}
 	m.syncViewport()
 	return nil
+}
+
+// Flush writes edits that are still waiting. Call it after the program ends,
+// which can happen before queued saves have run.
+func (m Model) Flush() error { return m.saves.flush() }
+
+func (m *Model) setSaveErr(id string, err error) {
+	errs := maps.Clone(m.saveErrs)
+	if errs == nil {
+		errs = map[string]error{}
+	}
+	delete(errs, id)
+	if err != nil {
+		errs[id] = err
+	}
+	m.saveErrs = errs
 }
 
 // persistCmd writes the active scenario to disk asynchronously. No-op when no
@@ -631,11 +652,7 @@ func (m Model) persistCmd() tea.Cmd {
 	if m.activeID == "" {
 		return nil
 	}
-	rec := m.activeRecord()
-	return func() tea.Msg {
-		saved, err := store.Save(rec)
-		return savedMsg{rec: saved, err: err}
-	}
+	return m.saves.queue(m.activeRecord())
 }
 
 // copyScenario keeps the live scenario's lists separate from records that are
@@ -673,35 +690,47 @@ func (m Model) activeRecord() store.Record {
 	return rec
 }
 
-func deleteCmd(id string) tea.Cmd {
+func (m Model) deleteCmd(id string, wasActive bool) tea.Cmd {
 	return func() tea.Msg {
-		return deletedMsg{id: id, err: store.Delete(id)}
+		return deletedMsg{id: id, wasActive: wasActive, err: m.saves.delete(id)}
 	}
 }
 
+// upsertRecord keeps the selection on the same scenario, or moves it to a new one.
 func (m *Model) upsertRecord(rec store.Record) {
-	found := false
-	for i, r := range m.records {
-		if r.ID == rec.ID {
-			m.records[i] = rec
-			found = true
-			break
-		}
-	}
-	if !found {
+	selected := m.selectedID()
+	if i := slices.IndexFunc(m.records, func(r store.Record) bool { return r.ID == rec.ID }); i < 0 {
 		m.records = append(m.records, rec)
+		selected = rec.ID
+	} else if !rec.ModifiedAt.Before(m.records[i].ModifiedAt) { // save messages can arrive out of order
+		m.records[i] = rec
 	}
-	sort.Slice(m.records, func(a, b int) bool { return m.records[a].ModifiedAt.After(m.records[b].ModifiedAt) })
+	sort.SliceStable(m.records, func(a, b int) bool { return m.records[a].ModifiedAt.After(m.records[b].ModifiedAt) })
+	m.selectID(selected)
 }
 
 func (m *Model) removeRecord(id string) {
-	out := m.records[:0]
-	for _, r := range m.records {
-		if r.ID != id {
-			out = append(out, r)
-		}
+	selected := m.selectedID()
+	m.records = slices.DeleteFunc(m.records, func(r store.Record) bool { return r.ID == id })
+	m.selectID(selected)
+}
+
+func (m Model) selectedID() string {
+	if recs := m.filteredRecords(); m.regSel < len(recs) {
+		return recs[m.regSel].ID
 	}
-	m.records = out
+	return ""
+}
+
+// selectID selects a listed scenario. When it is not listed, the selection stays
+// at the same row or the last one.
+func (m *Model) selectID(id string) {
+	recs := m.filteredRecords()
+	if i := slices.IndexFunc(recs, func(r store.Record) bool { return r.ID == id }); i >= 0 {
+		m.regSel = i
+		return
+	}
+	m.regSel = max(0, min(m.regSel, len(recs)-1))
 }
 
 // ── inputs-tab field model ───────────────────────────────────────────────────
@@ -819,13 +848,22 @@ func (m *Model) setField(f fieldRef, v float64) {
 	}
 }
 
+// typedNumber reads the text input, and says so when it is not usable.
+func (m *Model) typedNumber() (float64, bool) {
+	v, ok := parseNum(m.input.Value())
+	if !ok {
+		m.notice = fmt.Sprintf("%q is not a number up to %g · value unchanged", m.input.Value(), data.MaxNumber)
+	}
+	return v, ok
+}
+
 func (m *Model) commitEdit() {
 	f := m.fields()[m.sel]
 	if f.group == "control" {
 		m.future.Control = strings.TrimSpace(m.input.Value())
 		return
 	}
-	if v, ok := parseNum(m.input.Value()); ok {
+	if v, ok := m.typedNumber(); ok {
 		m.setField(f, v)
 	}
 }
@@ -842,21 +880,43 @@ func fmtField(f fieldRef, v float64) string {
 	if f.kind == "dollars" {
 		return "$" + engine.CommaInt(int(math.Round(v)))
 	}
-	return strconv.FormatFloat(v, 'f', 2, 64)
+	return smallNum(v)
+}
+
+// smallNum shows two decimals, and three significant digits below 1, so a small
+// estimate never looks like zero.
+func smallNum(v float64) string {
+	a := math.Abs(v)
+	if a >= 1 || a == 0 {
+		return strconv.FormatFloat(v, 'f', 2, 64)
+	}
+	if a < 1e-4 {
+		return strconv.FormatFloat(v, 'g', 3, 64)
+	}
+	rounded, _ := strconv.ParseFloat(strconv.FormatFloat(v, 'g', 3, 64), 64)
+	s := strconv.FormatFloat(rounded, 'f', -1, 64)
+	if _, dec, _ := strings.Cut(s, "."); len(dec) >= 2 {
+		return s
+	}
+	return strconv.FormatFloat(rounded, 'f', 2, 64)
 }
 
 func moneyShort(v float64) string {
 	a := math.Abs(v)
 	switch {
 	case a >= 1e6:
-		s := strconv.FormatFloat(v/1e6, 'f', 2, 64)
-		s = strings.TrimRight(strings.TrimRight(s, "0"), ".")
-		return s + "M"
+		return trimZeros(v/1e6) + "M"
 	case a >= 1e3:
-		return strconv.Itoa(int(math.Round(v/1e3))) + "k"
+		return trimZeros(v/1e3) + "k"
+	case a >= 1 || a == 0:
+		return trimZeros(v)
 	default:
-		return strconv.Itoa(int(math.Round(v)))
+		return smallNum(v)
 	}
+}
+
+func trimZeros(v float64) string {
+	return strings.TrimRight(strings.TrimRight(strconv.FormatFloat(v, 'f', 2, 64), "0"), ".")
 }
 
 func parseNum(s string) (float64, bool) {
@@ -1075,6 +1135,11 @@ func (m *Model) commitActiveEdit() {
 	if m.tab == tabScenario {
 		fields := m.scenarioFields()
 		if m.sel < len(fields) {
+			if fields[m.sel].kind == scNum {
+				if _, ok := m.typedNumber(); !ok {
+					return
+				}
+			}
 			m.setScenStr(fields[m.sel], m.input.Value())
 		}
 		return

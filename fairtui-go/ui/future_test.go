@@ -29,7 +29,7 @@ func press(m Model, keys ...string) Model {
 }
 
 func inputsModel() Model {
-	return Model{tab: tabInputs, width: 160, inputs: data.DefaultInputs(), input: newInput()}
+	return Model{tab: tabInputs, width: 160, inputs: data.DefaultInputs(), input: newInput(), saves: newSaver()}
 }
 
 // enterValue replaces the selected field's value by typing.
@@ -102,13 +102,12 @@ func TestFuture_Reset(t *testing.T) {
 	m := press(inputsModel(), "right", "f", "right")
 	m.future.Control, m.future.AnnualCost = "keys", 10
 	cur := m.inputs
-	m = press(m, "ctrl+e")
+	m = press(m, "ctrl+e", "ctrl+e")
 	if m.inputs != cur || *m.future != (data.FutureState{Inputs: cur}) {
 		t.Errorf("reset in future: current %+v, future %+v", m.inputs, *m.future)
 	}
-	m.tab = tabSimulate
-	if m = press(m, "ctrl+e"); m.inputs != data.DefaultInputs() || m.future.Inputs != cur {
-		t.Error("reset on another tab should reset current only")
+	if m = press(m, "f", "ctrl+e", "ctrl+e"); m.inputs != data.DefaultInputs() || m.future.Inputs != cur {
+		t.Error("reset in current should leave future alone")
 	}
 }
 
@@ -342,8 +341,9 @@ func TestRunning_FollowsTheActiveScenario(t *testing.T) {
 	if !m.running {
 		t.Error("opening a scenario does not show its run")
 	}
-	next, _ := m.Update(deletedMsg{id: "a"})
-	if next.(Model).running {
+	m = registerModel(t, "a")
+	m.loadRecord(m.records[0])
+	if m = press(m, "d", "d"); m.running || m.activeID != "" {
 		t.Error("still waiting for a deleted scenario's run")
 	}
 }

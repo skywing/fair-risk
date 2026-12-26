@@ -32,6 +32,6 @@ Preconditions: baseline.
 
 ## Gotchas
 
-- The list sorts by last modified, and opening a scenario saves it, so row positions change. Check the name in the confirmation line before the second `d`.
+- The list sorts by last edited, so an edit moves a scenario to the top. The selection stays on the same scenario.
 - Escape leaves the search box but keeps the filter. Clear it with `/` then `C-u`.
 - After the active scenario is deleted, no scenario is active and edits are not saved until one is opened.

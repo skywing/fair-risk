@@ -3,7 +3,6 @@ package ui
 import (
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
 	"fairtui/charts"
@@ -56,7 +55,8 @@ func TestMoneyShort(t *testing.T) {
 		{0, "0"},
 		{500, "500"},
 		{1000, "1k"},
-		{1500, "2k"},
+		{1500, "1.5k"},
+		{0.4, "0.40"},
 		{1_000_000, "1M"},    // trailing zeros trimmed
 		{2_500_000, "2.5M"},  // trailing zero trimmed
 		{1_250_000, "1.25M"}, // no trimming needed
@@ -251,16 +251,10 @@ func TestGetSetField_Factor(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		// Reset to defaults each iteration.
 		m.inputs = data.DefaultInputs()
-		// Clamp-safe write: ensure val is within PERT constraints.
-		got := m.getField(tc.f)
-		if got == 0 && tc.val != 0 {
-			// Basic sanity: field is accessible.
-		}
-		// Verify we can set and read back within domain bounds.
-		if got < 0 {
-			t.Errorf("getField(%+v) = %v; should be non-negative", tc.f, got)
+		m.setField(tc.f, tc.val)
+		if got := m.getField(tc.f); got != tc.val {
+			t.Errorf("%s %s = %v after setting %v", tc.f.group, tc.f.part, got, tc.val)
 		}
 	}
 }
@@ -379,11 +373,17 @@ func TestGetSetScenStr(t *testing.T) {
 	fields := m.scenarioFields()
 
 	for _, f := range fields {
+		want := "test-value"
 		switch f.kind {
-		case scText, scNarr, scNum:
-			original := m.getScenStr(f)
-			m.setScenStr(f, "test-value-123")
-			m.setScenStr(f, original) // restore
+		case scNum:
+			want = "1,234"
+		case scText, scNarr:
+		default:
+			continue
+		}
+		m.setScenStr(f, want)
+		if got := m.getScenStr(f); got != want {
+			t.Errorf("%s = %q after setting %q", f.key, got, want)
 		}
 	}
 }
@@ -425,13 +425,13 @@ func TestTornadoWidth_RowFitsPanel(t *testing.T) {
 // ── ctrl+e ────────────────────────────────────────────────────────────────────
 
 func TestResetKey_KeepsScenarioDetails(t *testing.T) {
-	m := Model{scenario: data.Scenario{
+	m := inputsModel()
+	m.scenario = data.Scenario{
 		Asset:  data.Asset{Name: "Billing API"},
 		Threat: data.Threat{Community: "Cyber criminals"},
-	}}
+	}
 	m.inputs.PSE = 0.1
-	next, _ := m.handleKey(tea.KeyMsg{Type: tea.KeyCtrlE})
-	got := next.(Model)
+	got := press(m, "ctrl+e", "ctrl+e")
 	if got.inputs != data.DefaultInputs() {
 		t.Errorf("inputs were not reset: %+v", got.inputs)
 	}

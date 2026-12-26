@@ -171,17 +171,6 @@ func Sparkline(data []float64, width int, color string) string {
 	return col(color, s.String())
 }
 
-// ProgressBar renders a filled bar.
-func ProgressBar(value float64, width int, color string) string {
-	fill := int(value * float64(width))
-	if fill > width {
-		fill = width
-	}
-	return col("#888888", "[") + col(color, strings.Repeat("█", fill)) +
-		col("#45475a", strings.Repeat("░", width-fill)) +
-		col("#888888", fmt.Sprintf("] %.0f%%", value*100))
-}
-
 // PertTrack renders a 2-line mini-distribution with a mode caret.
 func PertTrack(mn, mode, mx float64, color string, width int) string {
 	blocks := []string{"░", "▒", "▓", "█"}

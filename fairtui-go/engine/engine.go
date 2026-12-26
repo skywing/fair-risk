@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"slices"
 	"sort"
 	"strconv"
 
@@ -21,9 +22,12 @@ type Stats struct {
 	Zeros                                     int
 }
 
+// RunResult is one Monte Carlo run.
 type RunResult struct {
-	Losses []float64
-	Stats  Stats
+	Losses  []float64 // one yearly total per iteration, sorted ascending
+	Sample  []float64 // the first few totals, in simulation order
+	Running []float64 // the mean so far at even steps, in simulation order
+	Stats   Stats
 }
 
 type SensRow struct {
@@ -294,14 +298,27 @@ func computeStats(arr []float64, n int) Stats {
 	}
 }
 
+const (
+	sampleSize    = 12
+	runningPoints = 48
+)
+
 // RunMonteCarlo runs the full simulation and returns sorted losses + stats.
 func RunMonteCarlo(in data.Inputs, iterations int) RunResult {
 	losses := make([]float64, iterations)
-	for i := 0; i < iterations; i++ {
+	points := min(runningPoints, iterations)
+	running := make([]float64, 0, points)
+	total := 0.0
+	for i := range losses {
 		losses[i] = fairIteration(in)
+		total += losses[i]
+		if i+1 == (len(running)+1)*iterations/points {
+			running = append(running, total/float64(i+1))
+		}
 	}
+	sample := slices.Clone(losses[:min(sampleSize, iterations)])
 	sort.Float64s(losses)
-	return RunResult{Losses: losses, Stats: computeStats(losses, iterations)}
+	return RunResult{Losses: losses, Sample: sample, Running: running, Stats: computeStats(losses, iterations)}
 }
 
 // LossYearPercentile is a percentile over only the years that had a loss.

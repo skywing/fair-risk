@@ -1,7 +1,11 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -95,6 +99,23 @@ func (m Model) tabBar() string {
 		Width(m.width).MaxHeight(1).Render(b.String())
 }
 
+// alert is what the footer shows in place of the key hints.
+func (m Model) alert() string {
+	if m.notice != "" {
+		return m.notice
+	}
+	if len(m.saveErrs) == 0 {
+		return ""
+	}
+	id := slices.Min(slices.Collect(maps.Keys(m.saveErrs)))
+	err := m.saveErrs[id]
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) { // the path would push the reason off the line
+		err = pathErr.Err
+	}
+	return fmt.Sprintf("%s not saved: %v", id, err)
+}
+
 func (m Model) footerView() string {
 	pal := m.pal()
 	hint := func(k, d string) string {
@@ -102,6 +123,9 @@ func (m Model) footerView() string {
 			m.fg(pal["subtext"], " "+d+"  ")
 	}
 	left := hint("^R", "run") + hint("1-8", "tabs") + hint("^T", "theme") + hint("?", "help") + hint("q", "quit")
+	if alert := m.alert(); alert != "" {
+		left = m.fgb(pal["red"], " "+clip(alert, max(20, m.width/2)))
+	}
 	right := ""
 	if m.running {
 		right = m.fgb(pal["green"], "▶ simulating… ")
@@ -124,7 +148,7 @@ func (m Model) helpView() string {
 		{"1 – 8", "jump to tab"}, {"tab / shift+tab", "next / prev tab"},
 		{"register: /", "search · n new · r rename · d delete · enter open"},
 		{"ctrl+r", "run Monte Carlo simulation"}, {"ctrl+t", "cycle color theme"},
-		{"ctrl+e", "reset inputs to examples · future: back to current"},
+		{"inputs: ctrl+e", "twice resets to examples · future: back to current"},
 		{"scenario: ↑↓", "select · enter edit · ←→ horizon · space toggle"},
 		{"inputs: ↑↓", "select field · ←→ adjust · enter type"},
 		{"inputs: f", "current / future state · x twice removes future"},
@@ -157,21 +181,21 @@ func (m Model) View() string {
 
 func (m Model) renderTab() string {
 	switch m.tab {
-	case 0:
+	case tabRegister:
 		return m.viewRegister()
-	case 1:
+	case tabScenario:
 		return m.viewScenario()
-	case 2:
+	case tabInputs:
 		return m.viewInputs()
-	case 3:
+	case tabSimulate:
 		return m.viewSimulate()
-	case 4:
+	case tabResults:
 		return m.viewResults()
-	case 5:
+	case tabHeatmap:
 		return m.viewHeatmap()
-	case 6:
+	case tabComms:
 		return m.viewComms()
-	case 7:
+	case tabExport:
 		return m.viewExport()
 	}
 	return ""
@@ -276,7 +300,15 @@ func (m Model) viewRegister() string {
 	if len(m.unreadable) > 0 {
 		parts = append(parts, m.wrap(pal["red"], "could not read, left unchanged: "+strings.Join(m.unreadable, ", "), avail))
 	}
-	if m.status != "" {
+	if m.armed == "d" {
+		name := m.armedID
+		for _, r := range m.records {
+			if r.ID == m.armedID {
+				name = r.Name
+			}
+		}
+		parts = append(parts, m.fg(pal["yellow"], "press d again to delete '"+name+"'"))
+	} else if m.status != "" {
 		parts = append(parts, m.fg(pal["yellow"], m.status))
 	}
 
@@ -576,7 +608,7 @@ func (m Model) viewSimulate() string {
 	add := func(k, v, c string) { lc = append(lc, m.kvLine(k, v, c, 13)) }
 	if m.run != nil {
 		s := m.run.Stats
-		add("iterations", fmt.Sprintf("%s", engineComma(s.N)), pal["green"])
+		add("iterations", engineComma(s.N), pal["green"])
 		add("sampler", "PERT (Beta)", pal["subtext"])
 		add("p95 tail", engine.FmtMoney(s.P95), pal["peach"])
 		add("p(any loss)", fmt.Sprintf("%.1f%%", 100-float64(s.Zeros)/float64(s.N)*100), pal["yellow"])
@@ -598,7 +630,7 @@ func (m Model) viewSimulate() string {
 			Background(lipgloss.Color(pal["green"])).Bold(true).Render(" ⏎ ctrl+R · run simulation "))
 	}
 	if m.run != nil {
-		lc = append(lc, "", m.fgb(pal["subtext"], "converge (running mean)"), m.convergeSpark(48))
+		lc = append(lc, "", m.fgb(pal["subtext"], "converge (running mean)"), charts.Sparkline(m.run.Running, 48, pal["teal"]))
 	}
 	left := m.gapRight(m.panel("◆ run monte carlo", strings.Join(lc, "\n"), leftInner, pal["green"]))
 
@@ -610,24 +642,6 @@ func (m Model) viewSimulate() string {
 		right = m.panel("◇ annual loss distribution", m.distributionView(rightInner), rightInner, pal["lavender"])
 	}
 	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
-}
-
-func (m Model) convergeSpark(width int) string {
-	pal := m.pal()
-	losses := m.run.Losses
-	per := len(losses) / width
-	if per < 1 {
-		per = 1
-	}
-	var sd []float64
-	acc := 0.0
-	for i, v := range losses {
-		acc += v
-		if (i+1)%per == 0 {
-			sd = append(sd, acc/float64(i+1))
-		}
-	}
-	return charts.Sparkline(sd, width, pal["teal"])
 }
 
 func (m Model) distributionView(inner int) string {

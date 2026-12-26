@@ -64,25 +64,31 @@ func (m *Model) toggleFuture() tea.Cmd {
 
 // removeFuture asks on the first press and removes on the second.
 func (m *Model) removeFuture() tea.Cmd {
-	if !m.futureDeleteArmed {
-		m.futureDeleteArmed = true
+	if m.armed != "x" {
+		m.armed = "x"
 		return nil
 	}
-	m.futureDeleteArmed = false
+	m.armed = ""
 	m.toggleFuture()
 	m.future = nil
 	return m.persistCmd()
 }
 
-// resetInputs restores the state being edited: future goes back to a copy of
-// current, and current goes back to the example estimates.
-func (m *Model) resetInputs() {
-	if m.tab == tabInputs && m.editFuture {
-		m.future = &data.FutureState{Inputs: m.inputs}
-		return
+// resetInputs asks on the first press. On the second it restores the state being
+// shown: future to a copy of current, and current to the example estimates.
+func (m *Model) resetInputs() tea.Cmd {
+	if m.armed != "ctrl+e" {
+		m.armed = "ctrl+e"
+		return nil
 	}
-	m.inputs = data.DefaultInputs()
-	m.drivers = data.DefaultDrivers()
+	m.armed = ""
+	if m.editFuture {
+		m.future = &data.FutureState{Inputs: m.inputs}
+	} else {
+		m.inputs = data.DefaultInputs()
+		m.drivers = data.DefaultDrivers()
+	}
+	return m.persistCmd()
 }
 
 // differsFromCurrent reports whether a future value was changed.
@@ -99,7 +105,11 @@ func (m Model) differsFromCurrent(sel int) bool {
 func (m Model) stateLine() string {
 	pal := m.pal()
 	switch {
-	case m.futureDeleteArmed:
+	case m.armed == "ctrl+e" && m.editFuture:
+		return m.fgb(pal["yellow"], "press ctrl+e again to set Future back to a copy of Current")
+	case m.armed == "ctrl+e":
+		return m.fgb(pal["yellow"], "press ctrl+e again to replace these estimates with the examples")
+	case m.armed == "x":
 		return m.fgb(pal["yellow"], "press x again to remove the future state")
 	case m.editFuture:
 		return m.fgb(pal["yellow"], "state: Future") +

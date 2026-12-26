@@ -87,8 +87,7 @@ func TestThemes_Complete(t *testing.T) {
 			t.Errorf("ThemeOrder entry %q not in Themes map", name)
 			continue
 		}
-		requiredColors := []string{"bg", "text", "blue", "green", "red"}
-		for _, c := range requiredColors {
+		for c := range Themes[ThemeOrder[0]].Colors {
 			if th.Colors[c] == "" {
 				t.Errorf("theme %q missing color %q", name, c)
 			}

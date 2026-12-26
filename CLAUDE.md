@@ -14,10 +14,10 @@ make run            # go run . (needs a real TTY)
 make build          # → ./fairtui
 make test           # go test ./...
 go test ./ui -run TestParseNum -v     # single test
-go vet ./...        # no linter is configured
+go vet ./...        # CI runs this, gofmt and the tests with -race
 ```
 
-- `build.sh` builds a stripped static binary. Both it and `run.command` run `go mod tidy` first, so they can modify `go.mod`/`go.sum`. `run.command` does not rebuild if `./fairtui` already exists.
+- `build.sh` builds a stripped static binary. `run.command` rebuilds, then starts the app.
 - Keep every file gofmt-clean; CI checks it.
 
 ## Architecture
@@ -26,13 +26,15 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 
 - `data`: shared types, default scenario/inputs, themes. `engine`: sampling, Monte Carlo, Spearman sensitivity, and money formatting. Both are stdlib-only and usable headless; keep them that way.
 - `store`: one JSON file per scenario in `~/.fairtui/scenarios/`.
-- `charts` (uses Lip Gloss, despite the README saying stdlib only) and `content` (briefings, export text) return strings.
+- `charts` (uses Lip Gloss) and `content` (briefings, export text) return strings.
 - `ui`: `model.go` has all state and key handling; `view.go` has all rendering.
 
 ### UI flow
 
 - Tab content is rendered into a viewport by `syncViewport()`, not in `View()`. Any state change that affects a tab body must call `syncViewport()` or the screen stays stale.
 - Slow work and most store writes run as `tea.Cmd`s that return `simDoneMsg`, `savedMsg` or `deletedMsg`. Edits autosave by returning `m.persistCmd()`, which snapshots the active scenario; finishing a simulation also persists.
+- Write and delete scenario files only through `m.saves` (`ui/saver.go`). Commands run in no fixed order; it writes the latest version last. `main` calls `Model.Flush()` on exit.
+- A key that needs a second press sets `m.armed`; `handleKey` clears it on any other key. Act on the remembered ID (`armedID`, `renameID`), not on `regSel`, because the list can re-sort in between.
 - `handleKey` dispatches in priority order: help overlay → field editing → register text entry (search/name prompt) → global shortcuts → per-tab handler → viewport. A new text-entry mode must be intercepted before the global shortcuts, or typing `q` or a digit will quit or switch tabs.
 - Tabs are positional: `tabs`, `tabGlyphs`, the `tab*` constants, the `"1"`–`"8"` key case, and the `renderTab()` switch must stay aligned.
 - `m.sel` indexes into field lists. The Inputs view hardcodes positions from `inputFields()` (groups of 3 per factor, then 12 = P(secondary), 13 = λ), so reordering that list means updating `viewInputs`/`factorBlock`. A new Scenario field needs entries in `scenarioFields`, `getScenStr`/`setScenStr`, and `viewScenario`.
@@ -40,17 +42,19 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 
 ### Non-obvious behavior
 
-- `Record.ID` is the filename stem and never changes. It is separate from the user-editable `Scenario.ID`; renaming only changes `Name`.
+- `store.readRecord` is the one place file contents enter the app. It sets the ID, refuses values the simulation cannot run and strips control characters, so other code can trust a `Record`. New limits belong in `data.Inputs.Validate`.
+- `Record.ID` is the filename stem, whatever the file says, and never changes. It is separate from the user-editable `Scenario.ID`; renaming only changes `Name`.
 - An empty `activeID` means no scenario is loaded and makes `persistCmd` a no-op, so a deleted scenario isn't recreated by a later edit.
 - Editing inputs does not rerun the simulation. Results, and the ALE saved with the record, reflect the last run until `ctrl+r`.
 - `simDoneMsg` carries the scenario ID and the inputs that were run. Results for a scenario that is no longer active are dropped.
 - A scenario can hold one planned future state (`Record.Future`, UI code in `ui/future.go`). On the Inputs tab, field access goes through `editedInputs()`, which returns the state being shown.
 - Take comparison figures only from `Model.comparison()`; exports and briefings get it through `Model.plan()`, which also reports a plan that is out of date. It is nil when either state's inputs have changed since the run. Its ALE is exact (`engine.ExactALE`), so it differs slightly from the simulated ALE elsewhere.
 - The Heatmap tab is computed from `m.records`' estimates, not from saved results, so its ALE is exact and differs slightly from the Register tab's simulated ALE. The band edges are in `charts/tables.go`, and `bandKey` repeats them as text.
-- `store.List` returns the names of files it could not read. New IDs are checked against the files on disk, so nothing may write a new record under an ID that did not come from `NewRecord` or `SeedFromDefault`.
+- `ModifiedAt` means last edited. `store.Save` keeps it when only the results changed.
+- `store.List` returns the names of files it could not use, with the reason. New IDs are checked against the files on disk, so nothing may write a new record under an ID that did not come from `NewRecord` or `SeedFromDefault`.
 - `Scenario.Horizon` is display text only (the engine always simulates one year), and `Drivers` is persisted but never used in calculations.
 - Years with more than `maxDraws` losses of one kind draw their total from a normal distribution instead of loss by loss (`lossTotal`), so run time does not grow with event frequency.
-- `RunResult.Losses` is sorted ascending; `Percentile` and `Exceedance` rely on that. The engine uses the global, unseeded `math/rand`, so tests must assert ranges or tolerances rather than exact values.
+- `RunResult.Losses` is sorted ascending; `Percentile` and `Exceedance` rely on that. `Sample` and `Running` keep simulation order. The engine uses the global, unseeded `math/rand`, so tests must assert ranges or tolerances rather than exact values.
 
 ## Tests
 

@@ -9,9 +9,9 @@ risk heat-map — entirely in your terminal.
 The current implementation is the **Go edition** in [`fairtui-go/`](fairtui-go),
 built with [Bubble Tea](https://github.com/charmbracelet/bubbletea),
 [Lip Gloss](https://github.com/charmbracelet/lipgloss), and
-[Bubbles](https://github.com/charmbracelet/bubbles). The Monte Carlo engine and
-chart renderers depend only on the Go standard library; only the UI layer uses
-the Charm libraries. It compiles to a **single static binary** — hand someone
+[Bubbles](https://github.com/charmbracelet/bubbles). The Monte Carlo engine
+depends only on the Go standard library; the charts and the UI use the Charm
+libraries. It compiles to a **single static binary** — hand someone
 one file and it runs, with no runtime to install.
 
 ```
@@ -53,7 +53,7 @@ audience-tailored briefings for executives and practitioners.
 
 ## Requirements
 
-- **Go 1.21+** to build (developed against Go 1.26).
+- **Go 1.26+** to build.
 - A modern terminal to run. iTerm2 with a Nerd Font renders the braille/block
   charts most crisply.
 
@@ -106,6 +106,9 @@ GOOS=windows GOARCH=amd64 go build -o fairtui.exe .
 The interface is organized into tabs. Your scenarios are saved automatically as
 JSON files under `~/.fairtui/scenarios/` — one reloadable file per scenario, so
 your work persists between sessions and you can keep a register of many risks.
+The file name identifies the scenario, so a copied file is a separate one. Files
+with values the simulation cannot run are listed on the Register tab with the
+reason and are left unchanged.
 
 ### Tabs
 
@@ -128,7 +131,7 @@ your work persists between sessions and you can keep a register of many risks.
 | `tab` / `shift+tab` | next / previous tab |
 | `ctrl+r` | run Monte Carlo simulation |
 | `ctrl+t` | cycle color theme (Mocha · Frappé · Tokyo Night · Latte) |
-| `ctrl+e` | reset the inputs to defaults; on a future state, reset it to a copy of the current one |
+| `ctrl+e` | (Inputs tab) reset the estimates to the examples, or a future state to a copy of the current one; press twice to confirm |
 | `f` | (Inputs tab) switch between the current state and a planned future state |
 | `x` | (Inputs tab, future state) remove the future state; press twice to confirm |
 | `↑` / `↓` | select a field (Inputs / Scenario tabs) · scroll elsewhere |

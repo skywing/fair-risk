@@ -30,11 +30,11 @@ Preconditions: baseline.
 - **Director briefing.** `$FV keys $RUN 7 PageDown`, `$FV wait $RUN "The planned control (hardware keys)"`, `$FV shot $RUN future-director`.
 - **Stale after an edit.** `$FV keys $RUN 3 Right 5`, `$FV wait $RUN "Inputs changed since the last run"`, `$FV gone $RUN "net benefit"`, `$FV keys $RUN 8`, `$FV wait $RUN "Inputs changed since the last run"`, `$FV gone $RUN "net benefit"`, `$FV keys $RUN 7 PageDown`, `$FV wait $RUN "Inputs changed since the last run"`.
 - **Relaunch.** `$FV stop $RUN`, `$FV start $RUN`, `$FV keys $RUN 5`, `$FV wait $RUN "current vs future · hardware keys"`.
-- **Reset.** `$FV keys $RUN 3 f`, `$FV wait $RUN "[hardware keys]"`, `$FV keys $RUN C-e`, `$FV gone $RUN "[hardware keys]"`, `$FV gone $RUN "]*"`.
+- **Reset.** `$FV keys $RUN 3 f`, `$FV wait $RUN "[hardware keys]"`, `$FV keys $RUN C-e C-e`, `$FV gone $RUN "[hardware keys]"`, `$FV gone $RUN "]*"`.
 - **Remove.** `$FV keys $RUN x`, `$FV wait $RUN "press x again to remove the future state"`, `$FV keys $RUN Down x`, `$FV wait $RUN "press x again"`, `$FV keys $RUN x`, `$FV wait $RUN "state: Current"`, `$FV keys $RUN 5`, `$FV gone $RUN "current vs future"`.
 
 ## Gotchas
 
 - The tab stays on Future when you leave and return. Check the `state:` line before editing.
-- `C-e` resets Future only on the Inputs tab while Future is showing. Anywhere else it resets Current.
+- `C-e` pressed twice resets the state being shown. It works only on the Inputs tab.
 - VaR95 and P(any loss) are simulated and vary by run. Only ALE, cost, and net benefit are fixed.

@@ -246,7 +246,10 @@ func ExportJSON(sc data.Scenario, in data.Inputs, run *engine.RunResult, plan *P
 			payload["comparison_status"] = StaleNotice
 		}
 	}
-	b, _ := json.MarshalIndent(payload, "", "  ")
+	b, err := json.MarshalIndent(payload, "", "  ")
+	if err != nil {
+		return "export failed: " + err.Error()
+	}
 	return string(b)
 }
 
@@ -255,12 +258,8 @@ func ExportCSV(run *engine.RunResult) string {
 		return "(run first)"
 	}
 	lines := []string{"iter,annual_loss"}
-	n := 12
-	if len(run.Losses) < n {
-		n = len(run.Losses)
-	}
-	for i := 0; i < n; i++ {
-		lines = append(lines, fmt.Sprintf("%d,%.2f", i, run.Losses[i]))
+	for i, v := range run.Sample {
+		lines = append(lines, fmt.Sprintf("%d,%.2f", i, v))
 	}
 	lines = append(lines, "... (truncated)")
 	return strings.Join(lines, "\n")

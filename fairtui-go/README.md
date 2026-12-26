@@ -10,8 +10,8 @@ and read the results as Unicode charts — a loss-exceedance curve, annual-loss
 histogram, sensitivity tornado, and a 4×4 risk heat-map — all in your terminal.
 
 This is a Go port of the original HTML/React FAIR TUI. The Monte Carlo engine
-and chart renderers depend only on the standard library; only the UI layer uses
-the Charm libraries. **It compiles to a single static binary** — hand someone
+depends only on the standard library; the charts and the UI use the Charm
+libraries. **It compiles to a single static binary** — hand someone
 one file and it runs, no runtime to install.
 
 ```
@@ -32,7 +32,7 @@ one file and it runs, no runtime to install.
 ### Easiest on macOS: double-click
 
 1. Open the `fairtui-go` folder in Finder.
-2. Double-click **`run.command`** (builds on first launch, then runs).
+2. Double-click **`run.command`** (builds the current code, then runs).
    - If macOS blocks it: right-click → **Open** → confirm.
    - If double-click does nothing: `chmod +x run.command` once in Terminal.
 
@@ -60,7 +60,7 @@ GOOS=linux   GOARCH=amd64 go build -o fairtui-linux .
 GOOS=windows GOARCH=amd64 go build -o fairtui.exe .
 ```
 
-**Requirements:** Go 1.21+ to build. A modern terminal to run; iTerm2 with a
+**Requirements:** Go 1.26+ to build. A modern terminal to run; iTerm2 with a
 Nerd Font renders the braille/block charts most crisply.
 
 ---
@@ -69,11 +69,11 @@ Nerd Font renders the braille/block charts most crisply.
 
 | Key | Action |
 | --- | --- |
-| `1`–`7` | jump to tab |
+| `1`–`8` | jump to tab |
 | `tab` / `shift+tab` | next / previous tab |
 | `ctrl+r` | run Monte Carlo simulation |
 | `ctrl+t` | cycle color theme (Mocha · Frappé · Tokyo Night · Latte) |
-| `ctrl+e` | reset the inputs to defaults; on a future state, reset it to a copy of the current one |
+| `ctrl+e` | (Inputs tab) reset the estimates to the examples, or a future state to a copy of the current one; press twice to confirm |
 | `f` | (Inputs tab) switch between the current state and a planned future state |
 | `x` | (Inputs tab, future state) remove the future state; press twice to confirm |
 | `↑` / `↓` | (Inputs tab) select a field · scroll elsewhere |
@@ -90,6 +90,7 @@ magnitudes (`280k`, `1.4M`).
 
 ## Tabs
 
+- **Register** — saved scenarios with their ALE; create, search, open, rename, delete.
 - **Scenario** — asset, threat community, horizon, readiness checklist.
 - **Inputs** — PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ, each with a live mini-distribution.
 - **Simulate** — run the Monte Carlo; watch convergence, then read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers.
@@ -112,7 +113,9 @@ fairtui-go/
   charts/tables.go     heatmap grid + register table (lipgloss/table)
   content/content.go   communication cards + export builders
   ui/model.go          Bubble Tea model, update loop, input handling
-  ui/view.go           all seven tab views + chrome
+  store/store.go       one JSON file per scenario (~/.fairtui/scenarios)
+  ui/saver.go          background saves, in order
+  ui/view.go           all tab views + chrome
   run.command          macOS double-click launcher
   build.sh             standalone-binary builder
 ```
