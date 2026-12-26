@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+FAIR TUI is a Bubble Tea terminal app for FAIR (Factor Analysis of Information Risk) cyber-risk quantification: define a scenario, enter PERT estimates, run a Monte Carlo simulation, read the results as Unicode charts.
+
+## Commands
+
+The Go module (named `fairtui`) lives in `fairtui-go/`, not the repo root. Run everything from there:
+
+```bash
+cd fairtui-go
+make run            # go run . (needs a real TTY)
+make build          # → ./fairtui
+make test           # go test ./...
+go test ./ui -run TestParseNum -v     # single test
+go vet ./...        # no linter is configured
+```
+
+- `build.sh` builds a stripped static binary. Both it and `run.command` run `go mod tidy` first, so they can modify `go.mod`/`go.sum`. `run.command` does not rebuild if `./fairtui` already exists.
+- Several existing files are not gofmt-clean; formatting a whole file creates unrelated diff noise.
+
+## Architecture
+
+Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `content` ← `ui` ← `main`.
+
+- `data`: shared types, default scenario/inputs, themes. `engine`: sampling, Monte Carlo, Spearman sensitivity, and money formatting. Both are stdlib-only and usable headless; keep them that way.
+- `store`: one JSON file per scenario in `~/.fairtui/scenarios/`.
+- `charts` (uses Lip Gloss, despite the README saying stdlib only) and `content` (briefings, export text) return strings.
+- `ui`: `model.go` has all state and key handling; `view.go` has all rendering.
+
+### UI flow
+
+- Tab content is rendered into a viewport by `syncViewport()`, not in `View()`. Any state change that affects a tab body must call `syncViewport()` or the screen stays stale.
+- Slow work and most store writes run as `tea.Cmd`s that return `simDoneMsg`, `savedMsg` or `deletedMsg`. Edits autosave by returning `m.persistCmd()`, which snapshots the active scenario; finishing a simulation also persists.
+- `handleKey` dispatches in priority order: help overlay → field editing → register text entry (search/name prompt) → global shortcuts → per-tab handler → viewport. A new text-entry mode must be intercepted before the global shortcuts, or typing `q` or a digit will quit or switch tabs.
+- Tabs are positional: `tabs`, `tabGlyphs`, the `tab*` constants, the `"1"`–`"8"` key case, and the `renderTab()` switch must stay aligned.
+- `m.sel` indexes into field lists. The Inputs view hardcodes positions from `inputFields()` (groups of 3 per factor, then 12 = P(secondary), 13 = λ), so reordering that list means updating `viewInputs`/`factorBlock`. A new Scenario field needs entries in `scenarioFields`, `getScenStr`/`setScenStr`, and `viewScenario`.
+- Colors come from `m.pal()` by key; every theme in `data.Themes` must define the same keys.
+
+### Non-obvious behavior
+
+- `Record.ID` is the filename stem and never changes. It is separate from the user-editable `Scenario.ID`; renaming only changes `Name`.
+- An empty `activeID` means no scenario is loaded and makes `persistCmd` a no-op, so a deleted scenario isn't recreated by a later edit.
+- Editing inputs does not rerun the simulation. Results, and the ALE saved with the record, reflect the last run until `ctrl+r`.
+- `simDoneMsg` carries no scenario ID, so results are applied to whichever scenario is active when it arrives.
+- Two different "registers": the Register tab lists saved scenarios from `store`, while the Heatmap tab shows the hardcoded sample rows from `data.Register()`.
+- `Scenario.Horizon` is display text only (the engine always simulates one year), and `Drivers` is persisted but never used in calculations.
+- `RunResult.Losses` is sorted ascending; `Percentile` and `Exceedance` rely on that. The engine uses the global, unseeded `math/rand`, so tests must assert ranges or tolerances rather than exact values.
+
+## Tests
+
+`ui.New()` and all `store` functions touch the real `~/.fairtui`. Store tests redirect it with `useTempHome` (sets `HOME` to a temp dir); UI tests avoid it by constructing `Model{...}` directly.
