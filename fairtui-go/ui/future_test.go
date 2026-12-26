@@ -14,6 +14,7 @@ import (
 var keyTypes = map[string]tea.KeyType{
 	"up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
 	"enter": tea.KeyEnter, "ctrl+u": tea.KeyCtrlU, "ctrl+e": tea.KeyCtrlE,
+	"esc": tea.KeyEsc, "backspace": tea.KeyBackspace, "tab": tea.KeyTab, "pgdown": tea.KeyPgDown,
 }
 
 func press(m Model, keys ...string) Model {

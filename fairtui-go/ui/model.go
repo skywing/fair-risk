@@ -76,6 +76,8 @@ type Model struct {
 	armedID string // the scenario that key acts on
 	notice  string // feedback in the footer until the next key
 
+	calendar *calendar // the open date picker; nil when closed
+
 	saves    *saver
 	saveErrs map[string]error // last failed save by scenario ID; copied, never changed in place
 
@@ -285,6 +287,10 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.showHelp = false
 		}
 		return m, nil
+	}
+
+	if m.calendar != nil {
+		return m.handleCalendarKey(k)
 	}
 
 	if m.editing {
@@ -986,6 +992,7 @@ const (
 	scSelect                 // cycle a fixed option set (horizon)
 	scChips                  // tag list (regulated frameworks)
 	scToggle                 // [x]/[ ] readiness item
+	scDate                   // YYYY-MM-DD, picked from a calendar (reviewed)
 )
 
 type scenField struct {
@@ -1002,7 +1009,7 @@ func (m Model) scenarioFields() []scenField {
 		{"name", "name", scText},
 		{"horizon", "horizon", scSelect},
 		{"owner", "owner", scText},
-		{"reviewed", "reviewed", scText},
+		{"reviewed", "reviewed", scDate},
 		{"narrative", "narrative", scNarr},
 		{"asset.name", "name", scText},
 		{"asset.kind", "kind", scText},
@@ -1068,8 +1075,6 @@ func (m *Model) setScenStr(f scenField, val string) {
 		m.scenario.Horizon = val
 	case "owner":
 		m.scenario.Owner = val
-	case "reviewed":
-		m.scenario.Reviewed = val
 	case "narrative":
 		m.scenario.Narrative = val
 	case "asset.name":
@@ -1201,6 +1206,9 @@ func (m Model) handleScenarioKey(k string) (tea.Model, tea.Cmd, bool) {
 			m.cycleHorizon(1)
 			m.syncViewport()
 			return m, m.persistCmd(), true
+		case scDate:
+			m.calendar = newCalendar(m.scenario.Reviewed, time.Now())
+			return m, nil, true
 		case scChips:
 			m.editing = true
 			m.editChips = true

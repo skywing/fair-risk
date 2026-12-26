@@ -149,7 +149,7 @@ func (m Model) helpView() string {
 		{"register: /", "search · n new · r rename · d delete · enter open"},
 		{"ctrl+r", "run Monte Carlo simulation"}, {"ctrl+t", "cycle color theme"},
 		{"inputs: ctrl+e", "twice resets to examples · future: back to current"},
-		{"scenario: ↑↓", "select · enter edit · ←→ horizon · space toggle"},
+		{"scenario: ↑↓", "select · enter edit / open calendar · ←→ horizon · space toggle"},
 		{"inputs: ↑↓", "select field · ←→ adjust · enter type"},
 		{"inputs: f", "current / future state · x twice removes future"},
 		{"?", "toggle this help"}, {"q / ctrl+c", "quit"},
@@ -176,7 +176,11 @@ func (m Model) View() string {
 	if m.showHelp {
 		return m.helpView()
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, m.headerView(), m.tabBar(), m.vp.View(), m.footerView())
+	body := m.vp.View()
+	if m.calendar != nil {
+		body = m.popup(body, m.calendarView())
+	}
+	return lipgloss.JoinVertical(lipgloss.Left, m.headerView(), m.tabBar(), body, m.footerView())
 }
 
 func (m Model) renderTab() string {
@@ -464,7 +468,7 @@ func (m Model) scenField(f scenField, idx, labelW int, valColor string, inner in
 		}
 		return m.wrap(valColor, full, w)
 
-	default: // scText, scNum
+	default: // scText, scNum, scDate
 		if editingText {
 			return label + "[" + m.input.View() + "]"
 		}

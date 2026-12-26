@@ -6,6 +6,7 @@ The Scenario tab edits the scenario's description, asset, threat, and readiness 
 
 - `scenario-text` edits a text or number field, or cancels the edit.
 - `scenario-horizon` cycles a fixed list of horizons.
+- `scenario-reviewed` picks the review date from a calendar, from three years back to one year ahead.
 - `scenario-tags` adds and removes regulated-framework tags.
 - `scenario-ready` toggles readiness items and shows progress.
 
@@ -21,6 +22,9 @@ Preconditions: baseline.
 - **Horizon.** `$FV keys $RUN 2`, `$FV wait $RUN "4/5 complete"`, `$FV shot $RUN scenario-before`, `$FV keys $RUN Down Down Right`, `$FV wait $RUN "‹ 24 months ›"`, `$FV waitstore $RUN insider-exfil-2026 '"horizon": "24 months"'`.
 - **Edit text.** `$FV keys $RUN Down Enter C-u`, `$FV type $RUN "Q. Owner"`, `$FV keys $RUN Enter`, `$FV wait $RUN "·  Q. Owner"`, `$FV waitstore $RUN insider-exfil-2026 '"owner": "Q. Owner"'`. The page header shows the new owner too.
 - **Cancel edit.** `$FV keys $RUN Enter C-u`, `$FV type $RUN "discard me"`, `$FV wait $RUN "discard me"`, `$FV keys $RUN Escape`, `$FV gone $RUN "discard me"`, `$FV wait $RUN "[Q. Owner]"`.
+- **Review date.** `$FV keys $RUN Down Enter`, `$FV wait $RUN "April 2026"`, `$FV shot $RUN scenario-calendar`, `$FV keys $RUN Right Down ]`, `$FV wait $RUN "May 2026"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[2026-05-30]"`, `$FV waitstore $RUN insider-exfil-2026 '"reviewed": "2026-05-30"'`.
+- **Cancel the calendar.** `$FV keys $RUN Enter t Escape`, `$FV gone $RUN "Su Mo Tu"`, `$FV wait $RUN "[2026-05-30]"`.
+- **Calendar limits.** `$FV keys $RUN Enter { { { { {`, `$FV shot $RUN calendar-first`, `$FV keys $RUN } } } } } }`, `$FV shot $RUN calendar-last`, `$FV keys $RUN Escape`. The selected day stops at the first and last date shown under the month.
 - **Records shorthand.** `$FV keys $RUN 2 Down Down Down Down Down Down Down Down Enter C-u`, `$FV type $RUN "1.5M"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[1,500,000]"`.
 - **Add tag.** `$FV keys $RUN Down Enter`, `$FV type $RUN "SOX"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[SOX]"`, `$FV waitstore $RUN insider-exfil-2026 '"SOX"'`.
 - **Remove tag.** The tag editor is still open and empty. `$FV keys $RUN BSpace`, `$FV gone $RUN "[SOX]"`, `$FV keys $RUN Escape`.
