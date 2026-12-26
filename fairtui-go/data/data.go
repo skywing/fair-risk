@@ -23,6 +23,13 @@ type Inputs struct {
 	Lambda    float64 `json:"lambda"` // PERT concentration
 }
 
+// FutureState is the same scenario with a planned control in place.
+type FutureState struct {
+	Control    string  `json:"control"`
+	AnnualCost float64 `json:"annual_cost"`
+	Inputs     Inputs  `json:"inputs"`
+}
+
 // Driver is a decomposed FAIR sub-factor (Contact, PoA, TCap, RS).
 type Driver struct {
 	Min   float64 `json:"min"`

@@ -283,3 +283,19 @@ func TestPertMean_MatchesSampler(t *testing.T) {
 		t.Errorf("PertMean = %v, sampled mean = %v", got, want)
 	}
 }
+
+// ── ExactALE ─────────────────────────────────────────────────────────────────
+
+func TestExactALE_Default(t *testing.T) {
+	if got := ExactALE(data.DefaultInputs()); math.Abs(got-342938.80) > 1 {
+		t.Errorf("ExactALE = %.2f, want 342938.80", got)
+	}
+}
+
+func TestExactALE_MatchesSimulation(t *testing.T) {
+	in := data.DefaultInputs()
+	exact, sim := ExactALE(in), RunMonteCarlo(in, 200_000).Stats.Mean
+	if math.Abs(exact-sim)/exact > 0.03 {
+		t.Errorf("ExactALE = %.0f, simulated %.0f", exact, sim)
+	}
+}

@@ -98,6 +98,13 @@ func PertMean(f data.Factor, lam float64) float64 {
 	return (f.Min + lam*f.Mode + f.Max) / (lam + 2)
 }
 
+// ExactALE is the mean annual loss implied by the inputs, without sampling
+// noise. It relies on Vuln staying within [0,1], which the engine also clamps.
+func ExactALE(in data.Inputs) float64 {
+	lef := PertMean(in.TEF, in.Lambda) * PertMean(in.Vuln, in.Lambda)
+	return lef * (PertMean(in.Primary, in.Lambda) + in.PSE*PertMean(in.Secondary, in.Lambda))
+}
+
 func poisson(lam float64) int {
 	if lam <= 0 {
 		return 0
