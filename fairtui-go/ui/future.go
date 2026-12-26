@@ -1,11 +1,15 @@
 package ui
 
 import (
+	"fmt"
+	"math"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"fairtui/content"
 	"fairtui/data"
+	"fairtui/engine"
 )
 
 // Field positions that exist only while the future state is being edited.
@@ -124,4 +128,66 @@ func (m Model) planRows(inner int) string {
 	cost := fmtField(m.fields()[selCost], m.future.AnnualCost)
 	return "\n" + m.scalarRow(selControl, "control", clip(name, max(8, inner-14))) +
 		"\n" + m.scalarRow(selCost, "yearly cost", cost)
+}
+
+// comparison is nil unless both states' inputs are the ones that were run.
+func (m Model) comparison() *content.Comparison {
+	if m.future == nil || m.runFutureInputs == nil ||
+		m.runInputs != m.inputs || *m.runFutureInputs != m.future.Inputs {
+		return nil
+	}
+	return content.Compare(m.inputs, m.run, m.future, m.futureRun)
+}
+
+// signed formats a rounded change with an explicit sign, and none for zero.
+func signed(v float64, unit string) string {
+	r := math.Round(v)
+	if r == 0 {
+		return "0" + unit
+	}
+	return fmt.Sprintf("%+.0f%s", r, unit)
+}
+
+func signedMoney(v float64) string {
+	if v > 0 {
+		return "+" + engine.FmtMoney(v)
+	}
+	return engine.FmtMoney(v)
+}
+
+func (m Model) comparisonPanel(inner int) string {
+	pal := m.pal()
+	name := content.Or(m.future.Control, "planned control")
+	title := "◆ current vs future · " + clip(name, max(8, inner-26))
+	c := m.comparison()
+	if c == nil {
+		return m.panel(title, m.fg(pal["yellow"], "Inputs changed since the last run. Press ctrl+R to compare."), inner, pal["teal"])
+	}
+
+	row := func(label, cur, fut, change string) string {
+		return m.fg(pal["subtext"], padR(label, 14)) + m.fg(pal["text"], padL(cur, 10)+padL(fut, 11)) +
+			"   " + m.fg(pal["teal"], change)
+	}
+	aleChange := signedMoney(-c.ALEReduction)
+	if cut, ok := c.CutPercent(); ok {
+		aleChange += " (" + signed(-cut, "%") + ")"
+	}
+	pct := func(p float64) float64 { return math.Round(100 * p) }
+	prob := func(p float64) string { return fmt.Sprintf("%.0f%%", pct(p)) }
+	money := engine.FmtMoney
+
+	outcome, color := "net benefit", pal["green"]
+	if c.NetBenefit < 0 {
+		outcome, color = "net cost", pal["red"]
+	}
+	body := strings.Join([]string{
+		m.fg(pal["overlay"], padR("", 14)+padL("current", 10)+padL("future", 11)+"   change"),
+		row("ALE", money(c.Current.ALE), money(c.Future.ALE), aleChange),
+		row("VaR95", money(c.Current.P95), money(c.Future.P95), signedMoney(c.Future.P95-c.Current.P95)),
+		row("P(any loss)", prob(c.Current.PAny), prob(c.Future.PAny), signed(pct(c.Future.PAny)-pct(c.Current.PAny), " pts")),
+		row("control cost", "", money(c.AnnualCost)+" / yr", ""),
+		m.fg(pal["subtext"], padR(outcome, 14)) + m.fgb(color, padL(money(math.Abs(c.NetBenefit))+" / yr", 21)),
+		m.wrap(pal["overlay"], "ALE here is calculated exactly, so it can differ slightly from the simulated ALE above.", inner-2),
+	}, "\n")
+	return m.panel(title, body, inner, pal["teal"])
 }

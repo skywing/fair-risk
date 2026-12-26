@@ -31,8 +31,13 @@ const (
 
 // simDoneMsg is delivered when a Monte Carlo run finishes.
 type simDoneMsg struct {
+	id      string // the scenario that was run
+	inputs  data.Inputs
 	run     engine.RunResult
 	tornado []engine.SensRow
+
+	futureInputs *data.Inputs // nil when there was no future state
+	futureRun    *engine.RunResult
 }
 
 // savedMsg / deletedMsg report the outcome of an async store write.
@@ -63,6 +68,10 @@ type Model struct {
 	run     *engine.RunResult
 	tornado []engine.SensRow
 	running bool
+
+	futureRun       *engine.RunResult
+	runInputs       data.Inputs  // the inputs behind run
+	runFutureInputs *data.Inputs // the inputs behind futureRun
 
 	themeIdx   int
 	iterations int
@@ -147,14 +156,28 @@ func New() Model {
 
 // Init kicks off a quick initial simulation so every tab has data.
 func (m Model) Init() tea.Cmd {
-	return runSimCmd(m.inputs, min(5000, m.iterations))
+	return m.simCmd(min(5000, m.iterations))
 }
 
-func runSimCmd(in data.Inputs, n int) tea.Cmd {
+// simCmd runs the active scenario as it is now; later edits do not affect it.
+func (m Model) simCmd(n int) tea.Cmd {
+	msg := simDoneMsg{id: m.activeID, inputs: m.inputs}
+	if m.future != nil {
+		in := m.future.Inputs
+		msg.futureInputs = &in
+	}
 	return func() tea.Msg {
-		res := engine.RunMonteCarlo(in, n)
-		sens := engine.RunSensitivity(in, min(5000, n))
-		return simDoneMsg{run: res, tornado: sens}
+		msg.run = engine.RunMonteCarlo(msg.inputs, n)
+		msg.tornado = engine.RunSensitivity(msg.inputs, min(5000, n))
+		if msg.futureInputs != nil {
+			// Unchanged inputs share one run, so chance alone never shows a change.
+			fr := msg.run
+			if *msg.futureInputs != msg.inputs {
+				fr = engine.RunMonteCarlo(*msg.futureInputs, n)
+			}
+			msg.futureRun = &fr
+		}
+		return msg
 	}
 }
 
@@ -180,10 +203,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case simDoneMsg:
+		m.running = false
+		if msg.id != m.activeID { // another scenario was opened during the run
+			m.syncViewport()
+			return m, nil
+		}
 		r := msg.run
 		m.run = &r
 		m.tornado = msg.tornado
-		m.running = false
+		m.runInputs = msg.inputs
+		m.futureRun = msg.futureRun
+		m.runFutureInputs = msg.futureInputs
 		m.syncViewport()
 		// Fold the fresh results into the active record so the register shows ALE.
 		return m, m.persistCmd()
@@ -297,7 +327,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.running = true
 			m.tab = tabSimulate
 			m.syncViewport()
-			return m, runSimCmd(m.inputs, m.iterations)
+			return m, m.simCmd(m.iterations)
 		}
 		return m, nil
 	case "ctrl+t":
@@ -495,7 +525,7 @@ func (m Model) handleRegisterKey(k string) (tea.Model, tea.Cmd, bool) {
 			m.tab = tabScenario
 			m.vp.GotoTop()
 			m.syncViewport()
-			return m, runSimCmd(m.inputs, min(5000, m.iterations)), true
+			return m, m.simCmd(min(5000, m.iterations)), true
 		}
 		return m, nil, true
 	case "n":
@@ -546,6 +576,8 @@ func (m *Model) loadRecord(rec store.Record) {
 	}
 	m.editFuture = false
 	m.run = nil
+	m.futureRun = nil
+	m.runFutureInputs = nil
 	m.tornado = nil
 	m.sel = 0
 }
@@ -566,7 +598,7 @@ func (m *Model) commitPrompt(name string) tea.Cmd {
 		m.tab = tabScenario
 		m.vp.GotoTop()
 		m.syncViewport()
-		return tea.Batch(m.persistCmd(), runSimCmd(m.inputs, min(5000, m.iterations)))
+		return tea.Batch(m.persistCmd(), m.simCmd(min(5000, m.iterations)))
 	case "rename":
 		recs := m.filteredRecords()
 		if m.regSel < len(recs) {

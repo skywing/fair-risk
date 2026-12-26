@@ -756,6 +756,9 @@ func (m Model) viewResults() string {
 	}
 	torP := m.panel("◇ sensitivity · Spearman ρ tornado", tor, inner2, pal["peach"])
 	row2 := lipgloss.JoinHorizontal(lipgloss.Top, pct, torP)
+	if m.future != nil {
+		return lipgloss.JoinVertical(lipgloss.Left, row1, m.comparisonPanel(m.width-4), row2)
+	}
 	return lipgloss.JoinVertical(lipgloss.Left, row1, row2)
 }
 

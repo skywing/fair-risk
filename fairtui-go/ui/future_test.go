@@ -183,3 +183,108 @@ func TestFuture_ViewMarksChanges(t *testing.T) {
 		t.Errorf("current shows change marks:\n%s", v)
 	}
 }
+
+// ── running both states ──────────────────────────────────────────────────────
+
+// plannedModel has the example inputs and a plan that lowers the most likely
+// vulnerability from 55% to 35%.
+func plannedModel(cost float64) Model {
+	m := press(inputsModel(), "f")
+	m.activeID = "a"
+	m.future.Control, m.future.AnnualCost = "hardware keys", cost
+	m.future.Inputs.Vuln.Mode = 0.35
+	return m
+}
+
+func ran(m Model) Model {
+	next, _ := m.Update(m.simCmd(1000)())
+	return next.(Model)
+}
+
+func TestSim_RunsBothStates(t *testing.T) {
+	msg := plannedModel(0).simCmd(1000)().(simDoneMsg)
+	if msg.run.Stats.N != 1000 || msg.futureRun == nil || msg.futureRun.Stats.N != 1000 {
+		t.Errorf("current N %d, future %v", msg.run.Stats.N, msg.futureRun)
+	}
+	if msg := inputsModel().simCmd(1000)().(simDoneMsg); msg.futureRun != nil {
+		t.Error("ran a future state that does not exist")
+	}
+}
+
+func TestSim_IdenticalStatesShowNoChange(t *testing.T) {
+	c := ran(press(inputsModel(), "f")).comparison()
+	if c == nil || c.Current != c.Future {
+		t.Errorf("identical inputs show a change: %+v", c)
+	}
+}
+
+func TestSim_LateResultForAnotherScenarioIsDropped(t *testing.T) {
+	late := plannedModel(0).simCmd(1000)()
+	m := inputsModel()
+	m.activeID, m.running = "b", true
+	next, cmd := m.Update(late)
+	if got := next.(Model); got.run != nil || cmd != nil || got.running {
+		t.Errorf("late result: run %v, saved %v, running %v", got.run, cmd != nil, got.running)
+	}
+}
+
+func TestComparison_HiddenAfterEdit(t *testing.T) {
+	m := ran(plannedModel(50_000))
+	if m.comparison() == nil {
+		t.Fatal("no comparison after a run")
+	}
+	if press(at(m, 0), "right").comparison() != nil {
+		t.Error("comparison still shown after editing future")
+	}
+	m = ran(plannedModel(50_000))
+	if press(m, "f", "right").comparison() != nil {
+		t.Error("comparison still shown after editing current")
+	}
+	m = ran(plannedModel(50_000))
+	m.future.Control, m.future.AnnualCost = "other", 1
+	if c := m.comparison(); c == nil || c.Control != "other" || c.AnnualCost != 1 {
+		t.Errorf("name and cost need no new run: %+v", c)
+	}
+}
+
+func assertView(t *testing.T, view string, want ...string) {
+	t.Helper()
+	for _, s := range want {
+		if !strings.Contains(view, s) {
+			t.Errorf("missing %q in\n%s", s, view)
+		}
+	}
+}
+
+func TestResults_ComparisonPanel(t *testing.T) {
+	assertView(t, ran(plannedModel(50_000)).viewResults(),
+		"current vs future", "hardware keys", "-$81.9k", "(-24%)", "$50.0k / yr", "net benefit", "$31.9k / yr")
+	assertView(t, ran(plannedModel(100_000)).viewResults(), "net cost", "$18.1k / yr")
+}
+
+func TestResults_UnnamedControl(t *testing.T) {
+	m := plannedModel(0)
+	m.future.Control = ""
+	assertView(t, ran(m).viewResults(), "planned control")
+}
+
+func TestResults_StaleComparison(t *testing.T) {
+	v := press(at(ran(plannedModel(0)), 0), "right").viewResults()
+	assertView(t, v, "Inputs changed since the last run. Press ctrl+R to compare.")
+	if strings.Contains(v, "net benefit") {
+		t.Error("stale figures are still shown")
+	}
+}
+
+func TestResults_NoFuture(t *testing.T) {
+	if v := ran(inputsModel()).viewResults(); strings.Contains(v, "current vs future") {
+		t.Error("comparison shown without a future state")
+	}
+}
+
+func TestResults_PointChangeMatchesShownPercentages(t *testing.T) {
+	m := ran(plannedModel(0))
+	m.run.Stats.N, m.run.Stats.Zeros = 1000, 815             // 18.5%, shown as 19%
+	m.futureRun.Stats.N, m.futureRun.Stats.Zeros = 1000, 859 // 14.1%, shown as 14%
+	assertView(t, m.viewResults(), "19%", "14%", "-5 pts")
+}
