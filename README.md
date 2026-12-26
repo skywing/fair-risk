@@ -14,16 +14,29 @@ depends only on the Go standard library; the charts and the UI use the Charm
 libraries. It compiles to a **single static binary** — hand someone
 one file and it runs, with no runtime to install.
 
-```
- ◆ FAIR   cyber risk quant   insider-exfil-2026  ·  CISO · L. Park   ● live
- ◆ scenario  ◇ inputs  ◈ simulate  ✦ results  ▦ heatmap  ✉ communication  ↗
-╭─ ◆ run monte carlo ──────╮ ╭─ ◇ annual loss distribution ───────────────────╮
-│ iterations   20,000      │ │ histogram · annual loss (truncated p99)        │
-│ p95 tail     $4.80M      │ │ ▁▂▃▅▆▇█▇▆▅▄▃▂▂▁                                 │
-│ p10  $0   p50  $0.78M    │ │ loss exceedance curve · P(loss > x)            │
-│ mean $1.42M  p95 $4.80M  │ │ 100%⡏⠉⠒⠤⣀                                       │
-╰──────────────────────────╯ ╰────────────────────────────────────────────────╯
-```
+![Simulate tab: annual loss histogram and loss exceedance curve](docs/screenshots/simulate.png)
+
+---
+
+## Screenshots
+
+All figures are made-up examples.
+
+**Register.** Every saved scenario with its annualized loss expectancy (ALE).
+
+![Register tab listing five example scenarios](docs/screenshots/register.png)
+
+**Inputs.** Min, most likely and max estimates, here for a planned future state.
+
+![Inputs tab showing a future state with a new control and its yearly cost](docs/screenshots/inputs.png)
+
+**Results.** Headline figures, the current state against the future one, and what drives the loss.
+
+![Results tab comparing the current and future state](docs/screenshots/results.png)
+
+**Heatmap.** All saved scenarios by frequency and impact.
+
+![Heatmap tab with a frequency and impact grid and a table of scenarios](docs/screenshots/heatmap.png)
 
 ---
 
@@ -167,6 +180,7 @@ make test-verbose    # go test -v ./...
 ```
 fair-tui/
   README.md            this file
+  docs/screenshots/    images used above
   .gitignore
   fairtui-go/          the Go edition
     main.go            entry point (tea.NewProgram)
