@@ -1,6 +1,6 @@
 #!/bin/bash
 # FAIR TUI (Go) — macOS double-click launcher.
-# Builds (first run) and starts the terminal app. Requires Go 1.21+.
+# Builds the current code and starts the terminal app. Requires Go 1.26+.
 
 cd "$(dirname "$0")" || exit 1
 
@@ -12,13 +12,8 @@ if ! command -v go >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "▸ Resolving modules (first run downloads dependencies)…"
-go mod tidy || { echo "go mod tidy failed"; read -r -p "Press return…" _; exit 1; }
-
-if [ ! -f "./fairtui" ]; then
-  echo "▸ Building…"
-  go build -o fairtui . || { echo "build failed"; read -r -p "Press return…" _; exit 1; }
-fi
+echo "▸ Building (the first run downloads dependencies)…"
+go build -o fairtui . || { echo "build failed"; read -r -p "Press return…" _; exit 1; }
 
 clear
 exec ./fairtui

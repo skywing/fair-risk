@@ -3,7 +3,6 @@
 # Output: ./fairtui  (≈8–12 MB, no Go runtime needed to run it).
 cd "$(dirname "$0")" || exit 1
 set -e
-go mod tidy
 CGO_ENABLED=0 go build -ldflags="-s -w" -o fairtui .
 echo "✓ built ./fairtui  ($(du -h fairtui | cut -f1))"
 echo "  run it with:  ./fairtui"
