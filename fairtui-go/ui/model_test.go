@@ -240,8 +240,8 @@ func TestGetSetField_Factor(t *testing.T) {
 	m := Model{inputs: data.DefaultInputs()}
 
 	cases := []struct {
-		f    fieldRef
-		val  float64
+		f   fieldRef
+		val float64
 	}{
 		{fieldRef{group: "tef", part: "min"}, 0.01},
 		{fieldRef{group: "tef", part: "mode"}, 0.25},

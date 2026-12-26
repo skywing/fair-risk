@@ -133,7 +133,7 @@ func (m Model) helpView() string {
 	var b strings.Builder
 	b.WriteString(m.fgb(pal["text"], "▣ keybindings") + "\n\n")
 	for _, r := range rows {
-		b.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color(pal["peach"])).Bold(true).Width(20).Render("  "+r[0]))
+		b.WriteString(lipgloss.NewStyle().Foreground(lipgloss.Color(pal["peach"])).Bold(true).Width(20).Render("  " + r[0]))
 		b.WriteString(m.fg(pal["subtext"], r[1]) + "\n")
 	}
 	b.WriteString("\n" + m.fg(pal["overlay"], "FAIR · Factor Analysis of Information Risk · Go edition"))

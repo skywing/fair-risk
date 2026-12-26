@@ -18,7 +18,7 @@ go vet ./...        # no linter is configured
 ```
 
 - `build.sh` builds a stripped static binary. Both it and `run.command` run `go mod tidy` first, so they can modify `go.mod`/`go.sum`. `run.command` does not rebuild if `./fairtui` already exists.
-- Several existing files are not gofmt-clean; formatting a whole file creates unrelated diff noise.
+- Keep every file gofmt-clean; CI checks it.
 
 ## Architecture
 

@@ -131,7 +131,7 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) 
 	return []Card{
 		{
 			Audience: "C-Suite · Strategic", Role: "CEO", Glyph: "◆", Accent: "peach",
-			Concern: "business impact · brand · enterprise risk posture",
+			Concern:     "business impact · brand · enterprise risk posture",
 			MetricLabel: "Annualized Loss Expectancy", MetricValue: ale,
 			Statement: fmt.Sprintf("Our exposure to %s is %s. We expect an average of %s in loss per year from this "+
 				"scenario alone, and 1 year in 20 reaches %s or more. This is the FAIR-quantified view that lets us "+
@@ -140,7 +140,7 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) 
 		},
 		{
 			Audience: "C-Suite · Financial", Role: "CFO", Glyph: "$", Accent: "yellow",
-			Concern: "capital reserve · insurance · loss disclosure",
+			Concern:     "capital reserve · insurance · loss disclosure",
 			MetricLabel: "VaR 95% · 1 year in 20", MetricValue: p95,
 			Statement: fmt.Sprintf("Plan for an average of %s per year (σ %s). 1 year in 10 reaches %s or more, and "+
 				"1 year in 20 reaches %s or more. Compare those two figures with the cyber policy's retention and "+
@@ -150,13 +150,13 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) 
 		},
 		{
 			Audience: "C-Suite · Operational", Role: "COO", Glyph: "⚙", Accent: "teal",
-			Concern: "service continuity · response capacity · customer trust",
+			Concern:     "service continuity · response capacity · customer trust",
 			MetricLabel: "P(any loss in a year)", MetricValue: pAny,
 			Statement: coo,
 		},
 		{
 			Audience: "C-Suite · Technical", Role: "CIO", Glyph: "◆", Accent: "blue",
-			Concern: "controls · detection · technical mitigation",
+			Concern:     "controls · detection · technical mitigation",
 			MetricLabel: "mean loss event frequency", MetricValue: fmt.Sprintf("%.2f loss-events/yr", lef),
 			Statement: fmt.Sprintf("%s is the modeled actor against %s. Current controls: %s. The most likely "+
 				"estimate is that %.0f%% of threat events become losses, for an average of ~%.2f loss events/yr. "+
@@ -165,13 +165,13 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) 
 		},
 		{
 			Audience: "One level down · Directors / VPs", Role: "Director · Sec / Risk / IT", Glyph: "▸", Accent: "mauve",
-			Concern: "accountability · roadmap · quarterly delivery",
+			Concern:     "accountability · roadmap · quarterly delivery",
 			MetricLabel: "ALE · projected", MetricValue: directorMetric,
 			Statement: director,
 		},
 		{
 			Audience: "Middle management · Managers / Team Leads", Role: "Manager · SecOps / AppSec / IT", Glyph: "⊞", Accent: "sapphire",
-			Concern: "team execution · sprint capacity · control delivery",
+			Concern:     "team execution · sprint capacity · control delivery",
 			MetricLabel: "scenario ALE", MetricValue: fmt.Sprintf("%s (%s)", ale, tier),
 			Statement: fmt.Sprintf("Your team runs the controls behind the %.0f%% most likely Vulnerability on %s. "+
 				"Current controls: %s. Start with the largest drivers in the sensitivity tornado, check each control "+
@@ -180,7 +180,7 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) 
 		},
 		{
 			Audience: "Working level · Quantitative Risk", Role: "Risk Analyst · FAIR Practitioner", Glyph: "∑", Accent: "lavender",
-			Concern: "methodology · calibration · model defensibility",
+			Concern:     "methodology · calibration · model defensibility",
 			MetricLabel: "σ / mean (CoV)", MetricValue: cov,
 			Statement: fmt.Sprintf("Model: PERT(min/mode/max, λ=%d) on TEF and Vuln; Primary + Bernoulli(p=%.0f%%)·"+
 				"Secondary for magnitude; Monte Carlo, N=%s. Results: ALE %s, σ %s, P50 %s, P90 %s, P95 %s. "+
@@ -191,7 +191,7 @@ func Cards(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) 
 		},
 		{
 			Audience: "Working level · Analysts & Owners", Role: "Risk Analyst · Control Owner · System Manager", Glyph: "◇", Accent: "green",
-			Concern: "evidence · control health · day-to-day operation",
+			Concern:     "evidence · control health · day-to-day operation",
 			MetricLabel: "records in scope", MetricValue: recordsM,
 			Statement: fmt.Sprintf("Scope: %s (%s records, regulated under %s). Drivers in the model — TEF "+
 				"%.2f/%.2f/%.2f events·yr⁻¹; Vuln %.0f/%.0f/%.0f%%; Primary loss mode %s, Secondary %s @ P(sec)=%.0f%%. "+

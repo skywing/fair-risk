@@ -237,7 +237,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			m.removeRecord(msg.id)
 			if msg.id == m.activeID {
-				m.activeID = "" // avoid resurrecting the file on the next edit
+				m.activeID = ""   // avoid resurrecting the file on the next edit
 				m.running = false // its result will be dropped
 			}
 			if n := len(m.filteredRecords()); m.regSel >= n && m.regSel > 0 {

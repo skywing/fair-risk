@@ -35,16 +35,16 @@ type Summary struct {
 // immutable for the life of the record so renames (which change Name) never
 // orphan a file.
 type Record struct {
-	SchemaVersion int           `json:"schema_version"`
-	ID            string        `json:"id"`
-	Name          string        `json:"name"`
-	Scenario      data.Scenario `json:"scenario"`
-	Inputs        data.Inputs   `json:"inputs"`
-	Drivers       data.Drivers  `json:"drivers"`
+	SchemaVersion int               `json:"schema_version"`
+	ID            string            `json:"id"`
+	Name          string            `json:"name"`
+	Scenario      data.Scenario     `json:"scenario"`
+	Inputs        data.Inputs       `json:"inputs"`
+	Drivers       data.Drivers      `json:"drivers"`
 	Future        *data.FutureState `json:"future,omitempty"`
-	Results       *Summary      `json:"results,omitempty"`
-	CreatedAt     time.Time     `json:"created_at"`
-	ModifiedAt    time.Time     `json:"modified_at"`
+	Results       *Summary          `json:"results,omitempty"`
+	CreatedAt     time.Time         `json:"created_at"`
+	ModifiedAt    time.Time         `json:"modified_at"`
 }
 
 // Dir returns the scenario folder (~/.fairtui/scenarios), creating it if needed.

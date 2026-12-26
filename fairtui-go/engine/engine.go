@@ -15,10 +15,10 @@ import (
 // ── result types ─────────────────────────────────────────────────────────────
 
 type Stats struct {
-	N                                          int
-	Mean, Stddev, Min                          float64
-	P10, P25, Median, P75, P90, P95, P99, Max  float64
-	Zeros                                      int
+	N                                         int
+	Mean, Stddev, Min                         float64
+	P10, P25, Median, P75, P90, P95, P99, Max float64
+	Zeros                                     int
 }
 
 type RunResult struct {
