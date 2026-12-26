@@ -273,6 +273,9 @@ func (m Model) viewRegister() string {
 	hints := m.fg(pal["overlay"], "↑↓ select · enter open · n new · r rename · d delete · / search")
 	storeLine := m.fg(pal["overlay"], "store: ~/.fairtui/scenarios · auto-saves on edit")
 	parts = append(parts, "", hints, storeLine)
+	if len(m.unreadable) > 0 {
+		parts = append(parts, m.wrap(pal["red"], "could not read, left unchanged: "+strings.Join(m.unreadable, ", "), avail))
+	}
 	if m.status != "" {
 		parts = append(parts, m.fg(pal["yellow"], m.status))
 	}

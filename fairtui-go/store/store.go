@@ -60,28 +60,25 @@ func Dir() (string, error) {
 	return dir, nil
 }
 
-// List reads every *.json record, newest-modified first.
-func List() ([]Record, error) {
+// List reads every *.json record, newest-modified first. It also returns the
+// names of files it could not read, so one damaged file does not hide the rest.
+func List() (recs []Record, unreadable []string, err error) {
 	dir, err := Dir()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var recs []Record
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		r, err := readRecord(filepath.Join(dir, e.Name()))
 		if err != nil {
-			continue // skip unreadable files rather than fail the whole list
-		}
-		var r Record
-		if err := json.Unmarshal(b, &r); err != nil {
-			continue // skip malformed files
+			unreadable = append(unreadable, e.Name())
+			continue
 		}
 		if r.ID == "" { // fall back to the filename stem
 			r.ID = strings.TrimSuffix(e.Name(), ".json")
@@ -89,7 +86,7 @@ func List() ([]Record, error) {
 		recs = append(recs, r)
 	}
 	sort.Slice(recs, func(a, b int) bool { return recs[a].ModifiedAt.After(recs[b].ModifiedAt) })
-	return recs, nil
+	return recs, unreadable, nil
 }
 
 // Load reads a single record by ID.
@@ -98,7 +95,11 @@ func Load(id string) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	b, err := os.ReadFile(filepath.Join(dir, id+".json"))
+	return readRecord(filepath.Join(dir, id+".json"))
+}
+
+func readRecord(path string) (Record, error) {
+	b, err := os.ReadFile(path)
 	if err != nil {
 		return Record{}, err
 	}
@@ -126,10 +127,31 @@ func Save(r Record) (Record, error) {
 	if err != nil {
 		return r, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, r.ID+".json"), b, 0o644); err != nil {
-		return r, err
+	return r, replaceFile(filepath.Join(dir, r.ID+".json"), b)
+}
+
+// replaceFile swaps in the new content in one step, so an interrupted save
+// leaves the previous file intact.
+func replaceFile(path string, b []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
 	}
-	return r, nil
+	defer os.Remove(f.Name()) // fails harmlessly once the file has been renamed
+	_, err = f.Write(b)
+	if err == nil {
+		err = f.Chmod(0o644)
+	}
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
 }
 
 // Delete removes a record's file. A missing file is treated as success.
@@ -146,7 +168,7 @@ func Delete(id string) error {
 }
 
 // NewRecord builds a blank scenario with example inputs, giving it a unique
-// slug ID derived from name (deduped against the existing records).
+// slug ID derived from name (deduped against the existing records and files).
 func NewRecord(name string, existing []Record) Record {
 	if strings.TrimSpace(name) == "" {
 		name = "New scenario"
@@ -163,9 +185,10 @@ func NewRecord(name string, existing []Record) Record {
 }
 
 // SeedFromDefault returns the bundled default scenario as a record, used to
-// populate an empty store on first run.
+// populate a store with no readable records.
 func SeedFromDefault() Record {
 	sc := data.DefaultScenario()
+	sc.ID = uniqueSlug(sc.ID, nil)
 	return Record{
 		SchemaVersion: schemaVersion,
 		ID:            sc.ID,
@@ -202,13 +225,25 @@ func uniqueSlug(name string, existing []Record) string {
 	for _, r := range existing {
 		taken[r.ID] = true
 	}
-	if !taken[base] {
+	free := func(id string) bool { return !taken[id] && !fileExists(id) }
+	if free(base) {
 		return base
 	}
 	for i := 2; ; i++ {
 		cand := base + "-" + strconv.Itoa(i)
-		if !taken[cand] {
+		if free(cand) {
 			return cand
 		}
 	}
+}
+
+// fileExists also finds files that List could not read and ones written by
+// another copy of the app.
+func fileExists(id string) bool {
+	dir, err := Dir()
+	if err != nil {
+		return false
+	}
+	_, err = os.Lstat(filepath.Join(dir, id+".json"))
+	return err == nil
 }

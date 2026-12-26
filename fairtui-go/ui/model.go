@@ -87,6 +87,7 @@ type Model struct {
 	// risk register (scenario store)
 	storeDir       string
 	records        []store.Record // saved scenarios, newest-modified first
+	unreadable     []string       // store files that could not be read at startup
 	activeID       string         // ID of the scenario currently loaded; "" if none
 	regSel         int            // selected row on the register screen
 	search         textinput.Model
@@ -135,7 +136,11 @@ func New() Model {
 		m.storeDir = dir
 	}
 
-	recs, _ := store.List()
+	recs, unreadable, err := store.List()
+	if err != nil {
+		m.status = "store unavailable: " + err.Error()
+	}
+	m.unreadable = unreadable
 	if len(recs) == 0 {
 		seed := store.SeedFromDefault()
 		if saved, err := store.Save(seed); err == nil {

@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -42,6 +43,7 @@ func TestSlug(t *testing.T) {
 }
 
 func TestUniqueSlug_NoConflict(t *testing.T) {
+	useTempHome(t)
 	id := uniqueSlug("My Scenario", nil)
 	if id != "my-scenario" {
 		t.Errorf("got %q; want %q", id, "my-scenario")
@@ -49,6 +51,7 @@ func TestUniqueSlug_NoConflict(t *testing.T) {
 }
 
 func TestUniqueSlug_Dedup(t *testing.T) {
+	useTempHome(t)
 	existing := []Record{
 		{ID: "my-scenario"},
 		{ID: "my-scenario-2"},
@@ -84,6 +87,7 @@ func TestSummarizeStats(t *testing.T) {
 // ── NewRecord / SeedFromDefault ───────────────────────────────────────────────
 
 func TestNewRecord(t *testing.T) {
+	useTempHome(t)
 	r := NewRecord("Phishing Test", nil)
 	if r.Name != "Phishing Test" {
 		t.Errorf("Name = %q; want %q", r.Name, "Phishing Test")
@@ -102,6 +106,7 @@ func TestNewRecord(t *testing.T) {
 }
 
 func TestNewRecord_DoesNotInheritTheExampleScenario(t *testing.T) {
+	useTempHome(t)
 	sc := NewRecord("Phishing Test", nil).Scenario
 	if sc.Narrative+sc.Owner+sc.Asset.Name+sc.Threat.Community+sc.Threat.Controls != "" || len(sc.Asset.Regulated) != 0 {
 		t.Errorf("new scenario carries example details: %+v", sc)
@@ -117,6 +122,7 @@ func TestNewRecord_DoesNotInheritTheExampleScenario(t *testing.T) {
 }
 
 func TestNewRecord_EmptyName(t *testing.T) {
+	useTempHome(t)
 	r := NewRecord("", nil)
 	if r.Name == "" {
 		t.Error("empty name should get a default name")
@@ -127,6 +133,7 @@ func TestNewRecord_EmptyName(t *testing.T) {
 }
 
 func TestSeedFromDefault(t *testing.T) {
+	useTempHome(t)
 	r := SeedFromDefault()
 	sc := data.DefaultScenario()
 	if r.ID != sc.ID {
@@ -232,7 +239,7 @@ func TestList_Order(t *testing.T) {
 	time.Sleep(5 * time.Millisecond)
 	savedB, _ := Save(b)
 
-	recs, err := List()
+	recs, _, err := List()
 	if err != nil {
 		t.Fatalf("List failed: %v", err)
 	}
@@ -250,7 +257,7 @@ func TestList_Order(t *testing.T) {
 
 func TestList_EmptyDir(t *testing.T) {
 	useTempHome(t)
-	recs, err := List()
+	recs, _, err := List()
 	if err != nil {
 		t.Fatalf("List on empty dir failed: %v", err)
 	}
@@ -259,26 +266,107 @@ func TestList_EmptyDir(t *testing.T) {
 	}
 }
 
-func TestList_SkipsMalformed(t *testing.T) {
-	home := useTempHome(t)
-	dir := filepath.Join(home, ".fairtui", "scenarios")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+// writeRaw puts a file in the store folder without going through Save.
+func writeRaw(t *testing.T, name, content string) string {
+	t.Helper()
+	dir, err := Dir()
+	if err != nil {
 		t.Fatal(err)
 	}
-	// Write a non-JSON file that should be silently skipped.
-	if err := os.WriteFile(filepath.Join(dir, "bad.json"), []byte("not json{{{"), 0o644); err != nil {
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestList_ReportsUnreadableFiles(t *testing.T) {
+	useTempHome(t)
+	writeRaw(t, "bad.json", `{"id":"bad","name":"cut o`)
+	writeRaw(t, "empty.json", "")
+	writeRaw(t, "notes.txt", "not a scenario")
+	if _, err := Save(NewRecord("Good", nil)); err != nil {
 		t.Fatal(err)
 	}
 
-	r := NewRecord("Good", nil)
-	Save(r) //nolint
-
-	recs, err := List()
+	recs, unreadable, err := List()
 	if err != nil {
 		t.Fatalf("List failed: %v", err)
 	}
-	if len(recs) != 1 {
-		t.Errorf("expected 1 good record; got %d", len(recs))
+	if len(recs) != 1 || recs[0].ID != "good" {
+		t.Errorf("records = %+v; want only good", recs)
+	}
+	if want := []string{"bad.json", "empty.json"}; !slices.Equal(unreadable, want) {
+		t.Errorf("unreadable = %q; want %q", unreadable, want)
+	}
+}
+
+func TestNewRecords_NeverOverwriteAnUnreadableFile(t *testing.T) {
+	tests := []struct {
+		name, file string
+		build      func() Record
+	}{
+		{"new scenario", "test-1.json", func() Record { return NewRecord("test 1", nil) }},
+		{"example scenario", "insider-exfil-2026.json", SeedFromDefault},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			useTempHome(t)
+			const damaged = `{"name":"cut o`
+			path := writeRaw(t, tc.file, damaged)
+			if _, err := Save(tc.build()); err != nil {
+				t.Fatal(err)
+			}
+			b, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(b) != damaged {
+				t.Errorf("%s was overwritten", tc.file)
+			}
+			if recs, _, _ := List(); len(recs) != 1 {
+				t.Errorf("got %d readable records; want the new one", len(recs))
+			}
+		})
+	}
+}
+
+// A reader stands in for a crash: whatever it can see at any moment is what an
+// interrupted save would leave behind.
+func TestSave_NeverExposesAPartialFile(t *testing.T) {
+	useTempHome(t)
+	rec := NewRecord("Big", nil)
+	rec.Scenario.Narrative = strings.Repeat("x", 1<<20)
+	rec, err := Save(rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		for i := 0; i < 40; i++ {
+			if _, err := Save(rec); err != nil {
+				done <- err
+				return
+			}
+		}
+		done <- nil
+	}()
+	for {
+		select {
+		case err := <-done:
+			if err != nil {
+				t.Fatal(err)
+			}
+			dir, _ := Dir()
+			if files, _ := os.ReadDir(dir); len(files) != 1 {
+				t.Errorf("%d files left in the store; want 1", len(files))
+			}
+			return
+		default:
+			if _, err := Load(rec.ID); err != nil {
+				t.Fatalf("read during a save: %v", err)
+			}
+		}
 	}
 }
 
