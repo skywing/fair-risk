@@ -28,7 +28,7 @@ Preconditions: baseline.
 - **Run and compare.** `$FV keys $RUN C-r`, `$FV wait $RUN "iterations   20,000" 20`, `$FV keys $RUN 5`, `$FV wait $RUN "current vs future · hardware keys"`, `$FV wait $RUN '-$81.9k (-24%)'`, `$FV wait $RUN '$29.4k / yr'`, `$FV shot $RUN future-results`. ALE here is exact, so these values do not vary between runs.
 - **Exports.** `$FV keys $RUN 8`, `$FV wait $RUN "## current vs future"`, `$FV wait $RUN 'net benefit : $29.4k'`, `$FV shot $RUN future-export`.
 - **Director briefing.** `$FV keys $RUN 7 PageDown`, `$FV wait $RUN "The planned control (hardware keys)"`, `$FV shot $RUN future-director`.
-- **Stale after an edit.** `$FV keys $RUN 3 Right 5`, `$FV wait $RUN "Inputs changed since the last run"`, `$FV gone $RUN "net benefit"`, `$FV keys $RUN 8`, `$FV gone $RUN "## current vs future"`.
+- **Stale after an edit.** `$FV keys $RUN 3 Right 5`, `$FV wait $RUN "Inputs changed since the last run"`, `$FV gone $RUN "net benefit"`, `$FV keys $RUN 8`, `$FV wait $RUN "Inputs changed since the last run"`, `$FV gone $RUN "net benefit"`, `$FV keys $RUN 7 PageDown`, `$FV wait $RUN "Inputs changed since the last run"`.
 - **Relaunch.** `$FV stop $RUN`, `$FV start $RUN`, `$FV keys $RUN 5`, `$FV wait $RUN "current vs future · hardware keys"`.
 - **Reset.** `$FV keys $RUN 3 f`, `$FV wait $RUN "[hardware keys]"`, `$FV keys $RUN C-e`, `$FV gone $RUN "[hardware keys]"`, `$FV gone $RUN "]*"`.
 - **Remove.** `$FV keys $RUN x`, `$FV wait $RUN "press x again to remove the future state"`, `$FV keys $RUN Down x`, `$FV wait $RUN "press x again"`, `$FV keys $RUN x`, `$FV wait $RUN "state: Current"`, `$FV keys $RUN 5`, `$FV gone $RUN "current vs future"`.

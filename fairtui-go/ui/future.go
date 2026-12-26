@@ -139,6 +139,14 @@ func (m Model) comparison() *content.Comparison {
 	return content.Compare(m.inputs, m.run, m.future, m.futureRun)
 }
 
+// plan is what the exports and briefings report; nil without a future state.
+func (m Model) plan() *content.Plan {
+	if m.future == nil {
+		return nil
+	}
+	return &content.Plan{Control: m.future.Control, Comparison: m.comparison()}
+}
+
 // signed formats a rounded change with an explicit sign, and none for zero.
 func signed(v float64, unit string) string {
 	r := math.Round(v)
@@ -161,7 +169,7 @@ func (m Model) comparisonPanel(inner int) string {
 	title := "◆ current vs future · " + clip(name, max(8, inner-26))
 	c := m.comparison()
 	if c == nil {
-		return m.panel(title, m.fg(pal["yellow"], "Inputs changed since the last run. Press ctrl+R to compare."), inner, pal["teal"])
+		return m.panel(title, m.fg(pal["yellow"], content.StaleNotice), inner, pal["teal"])
 	}
 
 	row := func(label, cur, fut, change string) string {
@@ -188,7 +196,7 @@ func (m Model) comparisonPanel(inner int) string {
 		row("P(any loss)", prob(c.Current.PAny), prob(c.Future.PAny), signed(pct(c.Future.PAny)-pct(c.Current.PAny), " pts")),
 		row("control cost", "", money(c.AnnualCost)+" / yr", ""),
 		m.fg(pal["subtext"], padR(outcome, 14)) + m.fgb(color, padL(money(amount)+" / yr", 21)),
-		m.wrap(pal["overlay"], "ALE here is calculated exactly, so it can differ slightly from the simulated ALE above.", inner-2),
+		m.wrap(pal["overlay"], content.ComparisonNote, inner-2),
 	}, "\n")
 	return m.panel(title, body, inner, pal["teal"])
 }

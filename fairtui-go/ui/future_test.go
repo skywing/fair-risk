@@ -6,6 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"fairtui/content"
 	"fairtui/data"
 	"fairtui/store"
 )
@@ -287,4 +288,19 @@ func TestResults_PointChangeMatchesShownPercentages(t *testing.T) {
 	m.run.Stats.N, m.run.Stats.Zeros = 1000, 815             // 18.5%, shown as 19%
 	m.futureRun.Stats.N, m.futureRun.Stats.Zeros = 1000, 859 // 14.1%, shown as 14%
 	assertView(t, m.viewResults(), "19%", "14%", "-5 pts")
+}
+
+func TestResults_ExplainsExactAndSimulated(t *testing.T) {
+	assertView(t, ran(plannedModel(0)).viewResults(), content.ComparisonNote)
+}
+
+func TestStalePlan_ShownInExportsAndBriefing(t *testing.T) {
+	m := press(at(ran(plannedModel(0)), 0), "right")
+	m.width = 400 // wide enough that the notice is not wrapped
+	assertView(t, m.viewExport(), "## current vs future", content.StaleNotice)
+	assertView(t, m.viewComms(), content.StaleNotice)
+}
+
+func TestHelp_SaysWhatResetDoesToAPlan(t *testing.T) {
+	assertView(t, inputsModel().helpView(), "future: back to current")
 }

@@ -81,9 +81,9 @@ func assertHas(t *testing.T, text string, want ...string) {
 
 func TestMarkdown_Comparison(t *testing.T) {
 	sc, in := data.DefaultScenario(), data.DefaultInputs()
-	assertHas(t, ExportMarkdown(sc, in, makeRun(10), exampleComparison(50_000)),
+	assertHas(t, ExportMarkdown(sc, in, makeRun(10), planOf(exampleComparison(50_000))),
 		"## current vs future", "hardware keys", "$342.9k", "$261.0k", "$50.0k", "net benefit", "$31.9k")
-	assertHas(t, ExportMarkdown(sc, in, makeRun(10), exampleComparison(100_000)), "net cost", "$18.1k")
+	assertHas(t, ExportMarkdown(sc, in, makeRun(10), planOf(exampleComparison(100_000))), "net cost", "$18.1k")
 	if md := ExportMarkdown(sc, in, makeRun(10), nil); strings.Contains(md, "current vs future") {
 		t.Error("report has a comparison without a future state")
 	}
@@ -94,7 +94,7 @@ func TestJSON_Comparison(t *testing.T) {
 		Comparison *Comparison `json:"comparison"`
 	}
 	sc, in, want := data.DefaultScenario(), data.DefaultInputs(), exampleComparison(50_000)
-	if err := json.Unmarshal([]byte(ExportJSON(sc, in, makeRun(10), want)), &got); err != nil {
+	if err := json.Unmarshal([]byte(ExportJSON(sc, in, makeRun(10), planOf(want))), &got); err != nil {
 		t.Fatal(err)
 	}
 	if got.Comparison == nil || *got.Comparison != *want {
@@ -105,8 +105,10 @@ func TestJSON_Comparison(t *testing.T) {
 	}
 }
 
+func planOf(c *Comparison) *Plan { return &Plan{Control: c.Control, Comparison: c} }
+
 func director(t *testing.T, c *Comparison) Card {
-	return card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), c), "Director")
+	return card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), planOf(c)), "Director")
 }
 
 func TestDirector_UsesPlan(t *testing.T) {
@@ -136,4 +138,19 @@ func TestDirector_PlanWithNoEffect(t *testing.T) {
 	plan := &data.FutureState{Control: "policy", Inputs: data.DefaultInputs()}
 	run := &engine.RunResult{Stats: engine.Stats{N: 1}}
 	assertHas(t, director(t, Compare(data.DefaultInputs(), run, plan, run)).Statement, "would not change ALE")
+}
+
+func TestStalePlan_IsReportedNotDropped(t *testing.T) {
+	sc, in, stale := data.DefaultScenario(), data.DefaultInputs(), &Plan{Control: "hardware keys"}
+	assertHas(t, ExportMarkdown(sc, in, makeRun(10), stale), "## current vs future", "hardware keys", StaleNotice)
+	assertHas(t, ExportJSON(sc, in, makeRun(10), stale), `"comparison_status": "`+StaleNotice)
+	c := card(t, Cards(sc, mostlyZeroRun(), in, stale), "Director")
+	assertHas(t, c.Statement, "hardware keys", StaleNotice)
+	if strings.Contains(c.Statement, "from 55% to 35%") {
+		t.Errorf("a different proposal is shown while the plan is out of date: %s", c.Statement)
+	}
+}
+
+func TestMarkdown_ExplainsExactAndSimulated(t *testing.T) {
+	assertHas(t, ExportMarkdown(data.DefaultScenario(), data.DefaultInputs(), makeRun(10), planOf(exampleComparison(0))), ComparisonNote)
 }

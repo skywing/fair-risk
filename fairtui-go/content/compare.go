@@ -25,6 +25,20 @@ type Comparison struct {
 	NetBenefit   float64 `json:"net_benefit"`
 }
 
+// Plan is the scenario's future state as reported outside Results. Comparison
+// is nil while the inputs have changed since the last run.
+type Plan struct {
+	Control    string
+	Comparison *Comparison
+}
+
+// StaleNotice stands in for comparison figures that no longer apply.
+const StaleNotice = "Inputs changed since the last run. Press ctrl+R to compare."
+
+// ComparisonNote explains how the comparison's figures differ in kind.
+const ComparisonNote = "ALE here is exact, so it can differ slightly from the simulated ALE. " +
+	"VaR95 and P(any loss) are simulated, so small changes can be chance."
+
 // Compare returns nil unless both states exist and have been run.
 func Compare(cur data.Inputs, curRun *engine.RunResult, f *data.FutureState, futRun *engine.RunResult) *Comparison {
 	if curRun == nil || f == nil || futRun == nil {
@@ -84,15 +98,20 @@ func directorPlan(c Comparison) (metric, statement string) {
 		Or(c.Control, "not named"), effect, engine.FmtMoney(c.AnnualCost), label, engine.FmtMoney(amount))
 }
 
-func comparisonMarkdown(c *Comparison) string {
-	if c == nil {
+func comparisonMarkdown(p *Plan) string {
+	if p == nil {
 		return ""
+	}
+	head := "\n## current vs future (per year)\n- control     : " + Or(p.Control, "planned control") + "\n"
+	c := p.Comparison
+	if c == nil {
+		return head + "\n" + StaleNotice + "\n"
 	}
 	label, amount := c.Net()
 	money := engine.FmtMoney
-	return fmt.Sprintf("\n## current vs future (per year)\n- control     : %s\n- ALE         : %s → %s\n"+
-		"- p95         : %s → %s\n- P(any loss) : %.0f%% → %.0f%%\n- cost        : %s\n- %-11s : %s\n",
-		Or(c.Control, "planned control"), money(c.Current.ALE), money(c.Future.ALE),
+	return head + fmt.Sprintf("- ALE         : %s → %s\n"+
+		"- p95         : %s → %s\n- P(any loss) : %.0f%% → %.0f%%\n- cost        : %s\n- %-11s : %s\n\n%s\n",
+		money(c.Current.ALE), money(c.Future.ALE),
 		money(c.Current.P95), money(c.Future.P95), 100*c.Current.PAny, 100*c.Future.PAny,
-		money(c.AnnualCost), label, money(amount))
+		money(c.AnnualCost), label, money(amount), ComparisonNote)
 }
