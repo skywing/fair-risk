@@ -93,12 +93,11 @@ type Model struct {
 	themeIdx   int
 	iterations int
 
-	sel       int  // selected field index on the inputs / scenario tab
-	editing   bool // a text/number field is being typed into
-	editChips bool // the editing input is adding to a chips field (regulated)
-	input     textinput.Model
-	vp        viewport.Model
-	showHelp  bool
+	sel      int  // selected field index on the inputs / scenario tab
+	editing  bool // a text/number field is being typed into
+	input    textinput.Model
+	vp       viewport.Model
+	showHelp bool
 
 	// risk register (scenario store)
 	storeDir      string
@@ -295,9 +294,6 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 
 	if m.editing {
-		if m.editChips { // chips field: enter adds, empty backspace removes, esc closes
-			return m.handleChipEdit(msg)
-		}
 		switch k {
 		case "enter":
 			m.commitActiveEdit()
@@ -991,7 +987,7 @@ const (
 	scNarr                   // long free text (narrative)
 	scNum                    // integer with k/M shorthand (records)
 	scSelect                 // cycle a fixed option set (horizon)
-	scChips                  // tag list (regulated frameworks)
+	scChips                  // tag list, ticked or typed (regulated)
 	scToggle                 // [x]/[ ] readiness item
 	scDate                   // YYYY-MM-DD, picked from a calendar (reviewed)
 	scLookup                 // picked from a reference-data list (asset kind)
@@ -1126,25 +1122,6 @@ func (m *Model) toggleReadiness(key string) {
 	m.scenario.Readiness[i].OK = !m.scenario.Readiness[i].OK
 }
 
-func (m *Model) addRegulated(tag string) {
-	tag = strings.TrimSpace(tag)
-	if tag == "" {
-		return
-	}
-	for _, t := range m.scenario.Asset.Regulated {
-		if t == tag {
-			return // dedupe
-		}
-	}
-	m.scenario.Asset.Regulated = append(m.scenario.Asset.Regulated, tag)
-}
-
-func (m *Model) removeLastRegulated() {
-	if n := len(m.scenario.Asset.Regulated); n > 0 {
-		m.scenario.Asset.Regulated = m.scenario.Asset.Regulated[:n-1]
-	}
-}
-
 // commitActiveEdit writes the shared text input back to whichever tab opened it.
 func (m *Model) commitActiveEdit() {
 	if m.tab == tabScenario {
@@ -1223,12 +1200,7 @@ func (m Model) handleScenarioKey(k string) (tea.Model, tea.Cmd, bool) {
 			m.popup = newLookup(refdata.AssetKinds, f.key, m.getScenStr(f))
 			return m, nil, true
 		case scChips:
-			m.editing = true
-			m.editChips = true
-			m.input.Width = 18
-			m.input.SetValue("")
-			m.input.Focus()
-			m.syncViewport()
+			m.popup = newTagPicker(m)
 			return m, nil, true
 		default: // scText, scNum, scNarr
 			m.editing = true
@@ -1241,40 +1213,4 @@ func (m Model) handleScenarioKey(k string) (tea.Model, tea.Cmd, bool) {
 		}
 	}
 	return m, nil, false
-}
-
-// handleChipEdit runs while the regulated-frameworks chips field is being
-// edited: enter adds a tag, backspace on an empty input removes the last tag,
-// esc closes.
-func (m Model) handleChipEdit(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.String() {
-	case "enter":
-		if strings.TrimSpace(m.input.Value()) == "" {
-			m.editing = false
-			m.editChips = false
-			m.input.Blur()
-			m.syncViewport()
-			return m, nil
-		}
-		m.addRegulated(m.input.Value())
-		m.input.SetValue("")
-		m.syncViewport()
-		return m, m.persistCmd()
-	case "esc":
-		m.editing = false
-		m.editChips = false
-		m.input.Blur()
-		m.syncViewport()
-		return m, nil
-	case "backspace":
-		if m.input.Value() == "" {
-			m.removeLastRegulated()
-			m.syncViewport()
-			return m, m.persistCmd()
-		}
-	}
-	var cmd tea.Cmd
-	m.input, cmd = m.input.Update(msg)
-	m.syncViewport()
-	return m, cmd
 }

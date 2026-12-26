@@ -332,40 +332,6 @@ func TestToggleReadiness(t *testing.T) {
 	m.toggleReadiness("ready.notanumber")
 }
 
-// ── addRegulated / removeLastRegulated ───────────────────────────────────────
-
-func TestAddRegulated(t *testing.T) {
-	m := Model{scenario: data.Scenario{Asset: data.Asset{Regulated: []string{"GDPR"}}}}
-	m.addRegulated("CCPA")
-	if len(m.scenario.Asset.Regulated) != 2 {
-		t.Errorf("expected 2 tags; got %d", len(m.scenario.Asset.Regulated))
-	}
-	// Duplicates should be ignored.
-	m.addRegulated("GDPR")
-	if len(m.scenario.Asset.Regulated) != 2 {
-		t.Errorf("duplicate should not be added; got %d", len(m.scenario.Asset.Regulated))
-	}
-	// Whitespace-only tag should be ignored.
-	m.addRegulated("  ")
-	if len(m.scenario.Asset.Regulated) != 2 {
-		t.Errorf("empty tag should not be added; got %d", len(m.scenario.Asset.Regulated))
-	}
-}
-
-func TestRemoveLastRegulated(t *testing.T) {
-	m := Model{scenario: data.Scenario{Asset: data.Asset{Regulated: []string{"GDPR", "CCPA"}}}}
-	m.removeLastRegulated()
-	if len(m.scenario.Asset.Regulated) != 1 {
-		t.Errorf("expected 1 tag; got %d", len(m.scenario.Asset.Regulated))
-	}
-	if m.scenario.Asset.Regulated[0] != "GDPR" {
-		t.Errorf("remaining tag = %q; want GDPR", m.scenario.Asset.Regulated[0])
-	}
-	// Remove from empty list should not panic.
-	m.scenario.Asset.Regulated = nil
-	m.removeLastRegulated()
-}
-
 // ── getScenStr / setScenStr ───────────────────────────────────────────────────
 
 func TestGetSetScenStr(t *testing.T) {

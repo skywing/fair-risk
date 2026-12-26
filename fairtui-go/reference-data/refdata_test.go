@@ -21,6 +21,28 @@ func TestAssetKinds(t *testing.T) {
 	}
 }
 
+func TestRegulations(t *testing.T) {
+	seen, last := map[string]bool{}, ""
+	tags := map[string]bool{}
+	for _, it := range Regulations.Items {
+		if it.Type != last && seen[it.Type] {
+			t.Errorf("items of type %q are not together", it.Type)
+		}
+		seen[it.Type], last = true, it.Type
+		if k := strings.ToLower(it.Category); tags[k] {
+			t.Errorf("tag %q is listed twice; scenarios store only the category", it.Category)
+		} else {
+			tags[k] = true
+		}
+		if !strings.HasPrefix(it.Reference, "http") {
+			t.Errorf("%s: reference %q is not a link", it.Category, it.Reference)
+		}
+	}
+	if len(tags) != 30 {
+		t.Errorf("%d regulations; want 30", len(tags))
+	}
+}
+
 func TestParse_RejectsBadFiles(t *testing.T) {
 	const good = "title: T\nitems:\n  - {type: A, category: B, description: C, reference: D}\n"
 	if _, err := parse([]byte(good)); err != nil {

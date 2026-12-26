@@ -1,0 +1,127 @@
+# Lookup values for the regulated tags on the Scenario tab: rules that can lead to
+# a fine, a claim or a lost contract. Voluntary frameworks are left out.
+# The app shows the items in this order; keep items of one type together.
+# The category is what a scenario stores, so changing one does not change saved tags.
+title: Regulated
+source: Chosen for FAIR TUI; each reference is where to read about the rule
+items:
+  - type: Privacy
+    category: GDPR
+    description: "EU General Data Protection Regulation: personal data of people in the EU"
+    reference: https://eur-lex.europa.eu/eli/reg/2016/679/oj
+  - type: Privacy
+    category: UK GDPR
+    description: The UK's version of the GDPR, used with the Data Protection Act 2018
+    reference: https://www.legislation.gov.uk/eur/2016/679/contents
+  - type: Privacy
+    category: CCPA
+    description: California Consumer Privacy Act, as amended by the CPRA
+    reference: https://oag.ca.gov/privacy/ccpa
+  - type: Privacy
+    category: US state privacy laws
+    description: Consumer privacy laws of US states other than California
+    reference: https://iapp.org/resources/article/us-state-privacy-legislation-tracker
+  - type: Privacy
+    category: LGPD
+    description: Brazil's general data protection law (Law 13.709/2018)
+    reference: https://www.gov.br/anpd/pt-br
+  - type: Privacy
+    category: PIPEDA
+    description: Canada's federal privacy law for private-sector organizations
+    reference: https://www.priv.gc.ca/en/privacy-topics/privacy-laws-in-canada/the-personal-information-protection-and-electronic-documents-act-pipeda/
+  - type: Privacy
+    category: PIPL
+    description: China's Personal Information Protection Law
+    reference: http://www.npc.gov.cn/npc/c2/c30834/202108/t20210820_313088.html
+  - type: Privacy
+    category: DPDP Act
+    description: India's Digital Personal Data Protection Act, 2023
+    reference: https://www.meity.gov.in/data-protection-framework
+  - type: Health
+    category: HIPAA
+    description: US health information privacy, security and breach rules, including HITECH
+    reference: https://www.hhs.gov/hipaa/index.html
+  - type: Health
+    category: FDA 21 CFR Part 11
+    description: US rules for electronic records and signatures in FDA-regulated work
+    reference: https://www.ecfr.gov/current/title-21/chapter-I/subchapter-A/part-11
+  - type: Financial
+    category: GLBA
+    description: "Gramm-Leach-Bliley Act: US customer financial information; the link is its Safeguards Rule"
+    reference: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-314
+  - type: Financial
+    category: SOX
+    description: "Sarbanes-Oxley Act: financial reporting controls of US public companies"
+    reference: https://www.govinfo.gov/app/details/PLAW-107publ204
+  - type: Financial
+    category: NYDFS Part 500
+    description: New York cybersecurity rules for financial services companies (23 NYCRR 500)
+    reference: https://www.dfs.ny.gov/industry_guidance/cybersecurity
+  - type: Financial
+    category: DORA
+    description: "EU Digital Operational Resilience Act: ICT risk of financial entities"
+    reference: https://eur-lex.europa.eu/eli/reg/2022/2554/oj
+  - type: Payment
+    category: PCI DSS
+    description: Payment card data security standard; enforced by contract, not by law
+    reference: https://www.pcisecuritystandards.org/standards/pci-dss/
+  - type: Children and education
+    category: COPPA
+    description: US rule on collecting personal information from children under 13 online
+    reference: https://www.ecfr.gov/current/title-16/chapter-I/subchapter-C/part-312
+  - type: Children and education
+    category: FERPA
+    description: US privacy of student education records
+    reference: https://studentprivacy.ed.gov/ferpa
+  - type: Critical infrastructure
+    category: NIS2
+    description: EU directive on cybersecurity of essential and important entities
+    reference: https://eur-lex.europa.eu/eli/dir/2022/2555/oj
+  - type: Critical infrastructure
+    category: NERC CIP
+    description: Cybersecurity standards for the North American bulk electric system
+    reference: https://www.nerc.com/standards/reliability-standards/cip
+  - type: Critical infrastructure
+    category: TSA security directives
+    description: US cybersecurity directives for pipelines, rail and aviation
+    reference: https://www.tsa.gov/sd-and-ea
+  - type: Government and defense
+    category: FISMA
+    description: Information security of US federal agencies and their contractors
+    reference: https://www.cisa.gov/topics/cyber-threats-and-advisories/federal-information-security-modernization-act
+  - type: Government and defense
+    category: FedRAMP
+    description: Security authorization of cloud services used by US federal agencies
+    reference: https://www.fedramp.gov/
+  - type: Government and defense
+    category: CMMC/DFARS
+    description: Cybersecurity requirements for US defense contractors
+    reference: https://dodcio.defense.gov/CMMC/
+  - type: Government and defense
+    category: ITAR
+    description: US export controls on defense articles and technical data
+    reference: https://www.ecfr.gov/current/title-22/chapter-I/subchapter-M
+  - type: Government and defense
+    category: EAR
+    description: US export controls on commercial and dual-use items and technology
+    reference: https://www.ecfr.gov/current/title-15/subtitle-B/chapter-VII/subchapter-C
+  - type: Government and defense
+    category: CJIS
+    description: FBI security policy for US criminal justice information
+    reference: https://le.fbi.gov/cjis-division/cjis-security-policy-resource-center
+  - type: Cross-sector
+    category: SEC cyber disclosure
+    description: US public company disclosure of cyber incidents and risk management
+    reference: https://www.sec.gov/rules-regulations/2023/07/s7-09-22
+  - type: Cross-sector
+    category: EU AI Act
+    description: EU rules for artificial intelligence systems
+    reference: https://eur-lex.europa.eu/eli/reg/2024/1689/oj
+  - type: Cross-sector
+    category: EU Cyber Resilience Act
+    description: EU security requirements for products with digital elements
+    reference: https://eur-lex.europa.eu/eli/reg/2024/2847/oj
+  - type: Cross-sector
+    category: Breach notification laws
+    description: US state laws on telling people about a data breach
+    reference: https://www.ncsl.org/technology-and-communication/security-breach-notification-laws

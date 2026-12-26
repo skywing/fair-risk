@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -357,14 +358,14 @@ func TestRecordBeingSaved_SharesNoScenarioData(t *testing.T) {
 	m.loadRecord(stored)
 	saving := m.activeRecord()
 	m.toggleReadiness("0")
-	m.removeLastRegulated()
-	m.addRegulated("SOX")
+	m.popup = newTagPicker(m)
+	m = press(m, "backspace", "SOX", "enter", "esc")
 	for name, rec := range map[string]store.Record{"stored": stored, "being saved": saving} {
 		if got := rec.Scenario; got.Readiness[0].OK != ok || got.Asset.Regulated[len(got.Asset.Regulated)-1] != tag {
 			t.Errorf("a later edit changed the record %s", name)
 		}
 	}
-	if m.scenario.Readiness[0].OK == ok {
+	if m.scenario.Readiness[0].OK == ok || !slices.Contains(m.scenario.Asset.Regulated, "SOX") {
 		t.Error("the edit was lost")
 	}
 }

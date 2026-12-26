@@ -145,36 +145,51 @@ func (l lookup) searchKey(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (l *lookup) view(m Model) string {
-	pal, items := m.pal(), l.items()
-	sel := slices.Index(items, l.sel)     // -1 when nothing matches the search
-	inner := min(max(m.width-4, 40), 170) // border and padding take 4
-	typeW := 15
-	room := inner - typeW - 8 // the marker and three gaps take 8
-	catW := min(33, room*3/10)
-	refW := min(66, room*3/10)
-	descW := room - catW - refW
-	row := func(mark, typ, cat, desc, ref string) string {
-		cell := func(s string, w int) string { return padR(clip(s, w), w) }
-		return mark + cell(typ, typeW) + "  " + cell(cat, catW) + "  " + cell(desc, descW) + "  " + cell(ref, refW)
-	}
-
-	title := m.fgb(pal["mauve"], fmt.Sprintf("%s · %d of %d", l.table.Title, sel+1, len(items)))
+	items := l.items()
+	title := fmt.Sprintf("%s · %d of %d", l.table.Title, slices.Index(items, l.sel)+1, len(items))
 	hint := "↑↓ row · ←→ type · / search · bksp clear · enter pick · esc cancel"
 	if l.search.Focused() {
-		title = ansi.Truncate(title+"  "+l.search.View(), inner, "")
 		hint = "type part of a category · ↑↓ row · enter pick · esc show all"
+	}
+	return l.box(m, title, hint, items, func(refdata.Item) string { return "" })
+}
+
+// box draws items as the rows of the table. mark is shown before each row and
+// always has the same width.
+func (l *lookup) box(m Model, title, hint string, items []refdata.Item, mark func(refdata.Item) string) string {
+	pal := m.pal()
+	sel := slices.Index(items, l.sel)     // -1 when nothing matches the search
+	inner := min(max(m.width-4, 40), 170) // border and padding take 4
+	typeW, catW := 0, 0
+	for _, it := range l.table.Items {
+		typeW, catW = max(typeW, ansi.StringWidth(it.Type)), max(catW, ansi.StringWidth(it.Category))
+	}
+	typeW = min(typeW, inner/5)
+	noMark := mark(refdata.Item{})
+	room := inner - typeW - 8 - ansi.StringWidth(noMark) // the cursor and three gaps take 8
+	catW = min(catW, room*4/10)
+	refW := min(66, (room-catW)*4/10)
+	descW := room - catW - refW
+	row := func(cursor, typ, cat, desc, ref string) string {
+		cell := func(s string, w int) string { return padR(clip(s, w), w) }
+		return cursor + cell(typ, typeW) + "  " + cell(cat, catW) + "  " + cell(desc, descW) + "  " + cell(ref, refW)
+	}
+
+	title = m.fgb(pal["mauve"], title)
+	if l.search.Focused() {
+		title = ansi.Truncate(title+"  "+l.search.View(), inner, "")
 	}
 	lines := []string{
 		title,
-		m.fg(pal["subtext"], row("  ", "type", "category", "description", "reference")),
+		m.fg(pal["subtext"], row("  "+noMark, "type", "category", "description", "reference")),
 	}
 	rows := min(max(m.vp.Height-9, 3), lookupMaxRows, len(l.table.Items)) // the other lines take 9
 	first := max(min(sel-rows/2, len(items)-rows), 0)
 	for _, it := range items[first:min(first+rows, len(items))] {
 		if it == l.sel {
-			lines = append(lines, m.selCell(row("▸ ", it.Type, it.Category, it.Description, it.Reference), true, ""))
+			lines = append(lines, m.selCell(row("▸ "+mark(it), it.Type, it.Category, it.Description, it.Reference), true, ""))
 		} else {
-			lines = append(lines, m.fg(pal["text"], row("  ", it.Type, it.Category, it.Description, it.Reference)))
+			lines = append(lines, m.fg(pal["text"], row("  "+mark(it), it.Type, it.Category, it.Description, it.Reference)))
 		}
 	}
 	var it refdata.Item // the selected row in full, because columns can be cut

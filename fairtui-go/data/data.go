@@ -93,7 +93,7 @@ func DefaultScenario() Scenario {
 			Name:      "Customer PII database (prod)",
 			Kind:      "Database / Server",
 			Records:   4_200_000,
-			Regulated: []string{"GDPR", "CCPA", "HIPAA-lite"},
+			Regulated: []string{"GDPR", "CCPA", "HIPAA"},
 		},
 		Threat: Threat{
 			Community: "Privileged insider",

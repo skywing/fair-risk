@@ -36,6 +36,10 @@ func (i Item) Label() string { return i.Category + " / " + i.Type }
 // AssetKinds are the choices for a scenario's asset kind.
 var AssetKinds = mustLoad("asset-kind.yaml")
 
+// Regulations are the suggested tags for the rules an asset falls under. A tag
+// is the category alone.
+var Regulations = mustLoad("regulation.yaml")
+
 // mustLoad panics on a bad file, which only a change to this folder can cause.
 func mustLoad(name string) Table {
 	b, err := files.ReadFile(name)

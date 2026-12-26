@@ -9,7 +9,7 @@ The Scenario tab edits the scenario's description, asset, threat, and readiness 
 - `scenario-reviewed` picks the review date from a calendar, from three years back to one year ahead.
 - `scenario-kind` picks the asset kind from the list in `reference-data/asset-kind.yaml`.
 - `scenario-kind-search` filters that list by category as the user types.
-- `scenario-tags` adds and removes regulated-framework tags.
+- `scenario-tags` ticks regulated tags in the list from `reference-data/regulation.yaml` and adds typed ones.
 - `scenario-ready` toggles readiness items and shows progress.
 
 ## How to get to it (user POV)
@@ -33,6 +33,7 @@ Preconditions: baseline.
 - **Leave the search.** `$FV keys $RUN Enter /`, `$FV type $RUN "vpn"`, `$FV keys $RUN Escape`, `$FV wait $RUN "of 100"`, `$FV keys $RUN Escape`, `$FV gone $RUN "of 100"`, `$FV wait $RUN "[Mail / Server]"`.
 - **Records shorthand.** `$FV keys $RUN 2 Down Down Down Down Down Down Down Down Enter C-u`, `$FV type $RUN "1.5M"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[1,500,000]"`.
 - **Add tag.** `$FV keys $RUN Down Enter`, `$FV type $RUN "SOX"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[SOX]"`, `$FV waitstore $RUN insider-exfil-2026 '"SOX"'`.
+- **Add your own tag.** `$FV type $RUN "Client contract"`, `$FV wait $RUN "Add this as your own tag"`, `$FV shot $RUN scenario-tag-new`, `$FV keys $RUN Enter`, `$FV waitstore $RUN insider-exfil-2026 '"Client contract"'`, `$FV shot $RUN scenario-tags`, `$FV keys $RUN BSpace`, `$FV gone $RUN "[Client contract]"`.
 - **Remove tag.** The tag editor is still open and empty. `$FV keys $RUN BSpace`, `$FV gone $RUN "[SOX]"`, `$FV keys $RUN Escape`.
 - **Readiness.** `$FV keys $RUN Down Down Down Down Down Down Down Down Space`, `$FV wait $RUN "[x] independent review"`, `$FV wait $RUN "READY · proceed to inputs"`, `$FV shot $RUN scenario-after`, `$FV snapstore $RUN scenario-store`.
 

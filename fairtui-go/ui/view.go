@@ -407,7 +407,7 @@ func (m Model) viewScenario() string {
 func (m Model) scenField(f scenField, idx, labelW int, valColor string, inner int) string {
 	pal := m.pal()
 	selected := m.tab == tabScenario && m.sel == idx
-	editingText := selected && m.editing && !m.editChips
+	editingText := selected && m.editing
 	label := m.fg(pal["subtext"], padR(f.label, labelW))
 	valW := inner - labelW - 4
 	if valW < 8 {
@@ -432,8 +432,6 @@ func (m Model) scenField(f scenField, idx, labelW int, valColor string, inner in
 			b.WriteString(m.fg(pal["yellow"], "["+t+"] "))
 		}
 		switch {
-		case selected && m.editing && m.editChips:
-			b.WriteString(m.fg(pal["yellow"], "["+m.input.View()+"]"))
 		case selected:
 			b.WriteString(m.selCell(" + add ", true, ""))
 		case len(m.scenario.Asset.Regulated) == 0:
