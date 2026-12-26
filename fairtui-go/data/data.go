@@ -91,7 +91,7 @@ func DefaultScenario() Scenario {
 		Name: "Insider data exfiltration",
 		Asset: Asset{
 			Name:      "Customer PII database (prod)",
-			Kind:      "database / tier-2",
+			Kind:      "Database / Server",
 			Records:   4_200_000,
 			Regulated: []string{"GDPR", "CCPA", "HIPAA-lite"},
 		},

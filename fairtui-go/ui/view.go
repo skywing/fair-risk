@@ -149,7 +149,7 @@ func (m Model) helpView() string {
 		{"register: /", "search · n new · r rename · d delete · enter open"},
 		{"ctrl+r", "run Monte Carlo simulation"}, {"ctrl+t", "cycle color theme"},
 		{"inputs: ctrl+e", "twice resets to examples · future: back to current"},
-		{"scenario: ↑↓", "select · enter edit / open calendar · ←→ horizon · space toggle"},
+		{"scenario: ↑↓", "select · enter edit or pick · ←→ horizon · space toggle"},
 		{"inputs: ↑↓", "select field · ←→ adjust · enter type"},
 		{"inputs: f", "current / future state · x twice removes future"},
 		{"?", "toggle this help"}, {"q / ctrl+c", "quit"},
@@ -177,8 +177,8 @@ func (m Model) View() string {
 		return m.helpView()
 	}
 	body := m.vp.View()
-	if m.calendar != nil {
-		body = m.popup(body, m.calendarView())
+	if m.popup != nil {
+		body = m.overlay(body, m.popup.view(m))
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, m.headerView(), m.tabBar(), body, m.footerView())
 }
@@ -398,7 +398,7 @@ func (m Model) viewScenario() string {
 		m.panel("✓ readiness", strings.Join(rlines, "\n"), inner, pal["green"]),
 	)
 	body := lipgloss.JoinHorizontal(lipgloss.Top, leftPanel, right)
-	hint := m.fg(pal["overlay"], "↑↓ select · enter edit · ←→ horizon · space toggle · esc cancel · auto-saves")
+	hint := m.fg(pal["overlay"], "↑↓ select · enter edit or pick · ←→ horizon · space toggle · esc cancel · auto-saves")
 	return lipgloss.JoinVertical(lipgloss.Left, body, hint)
 }
 
@@ -468,7 +468,7 @@ func (m Model) scenField(f scenField, idx, labelW int, valColor string, inner in
 		}
 		return m.wrap(valColor, full, w)
 
-	default: // scText, scNum, scDate
+	default: // scText, scNum, scDate, scLookup
 		if editingText {
 			return label + "[" + m.input.View() + "]"
 		}

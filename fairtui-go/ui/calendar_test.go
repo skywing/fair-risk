@@ -24,10 +24,10 @@ func scenarioModel(reviewed string) Model {
 func openCalendar(t *testing.T, reviewed string) Model {
 	t.Helper()
 	m := press(scenarioModel(reviewed), "enter")
-	if m.calendar == nil {
+	if m.popup == nil {
 		t.Fatal("enter on the reviewed date did not open the calendar")
 	}
-	m.calendar = newCalendar(reviewed, time.Date(2026, 12, 26, 23, 30, 0, 0, time.Local))
+	m.popup = newCalendar(reviewed, time.Date(2026, 12, 26, 23, 30, 0, 0, time.Local))
 	return m
 }
 
@@ -59,16 +59,16 @@ func TestCalendar_PicksADate(t *testing.T) {
 		"esc keeps old date":   {"2019-01-01", []string{"right", "esc"}, "2019-01-01"},
 	} {
 		m := press(openCalendar(t, tc.reviewed), tc.keys...)
-		if m.calendar != nil || m.scenario.Reviewed != tc.want {
-			t.Errorf("%s: reviewed = %q, still open = %v; want %q", name, m.scenario.Reviewed, m.calendar != nil, tc.want)
+		if m.popup != nil || m.scenario.Reviewed != tc.want {
+			t.Errorf("%s: reviewed = %q, still open = %v; want %q", name, m.scenario.Reviewed, m.popup != nil, tc.want)
 		}
 	}
 }
 
 func TestCalendar_BlocksOtherShortcuts(t *testing.T) {
 	m := press(openCalendar(t, "2026-04-22"), "1", "q", "?", "tab", "ctrl+e")
-	if m.tab != tabScenario || m.showHelp || m.calendar == nil {
-		t.Errorf("tab %d, help %v, calendar open %v", m.tab, m.showHelp, m.calendar != nil)
+	if m.tab != tabScenario || m.showHelp || m.popup == nil {
+		t.Errorf("tab %d, help %v, calendar open %v", m.tab, m.showHelp, m.popup != nil)
 	}
 }
 
@@ -91,9 +91,9 @@ func TestCalendar_ShownOverTheForm(t *testing.T) {
 	}
 }
 
-func TestPopup_KeepsWideCharactersInLine(t *testing.T) {
+func TestOverlay_KeepsWideCharactersInLine(t *testing.T) {
 	m := Model{width: 20}
-	for _, l := range strings.Split(ansi.Strip(m.popup(strings.Repeat("漢", 10), "[ box ]")), "\n") {
+	for _, l := range strings.Split(ansi.Strip(m.overlay(strings.Repeat("漢", 10), "[ box ]")), "\n") {
 		if w := ansi.StringWidth(l); w != 20 {
 			t.Errorf("%q is %d wide; want 20", l, w)
 		}

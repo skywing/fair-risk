@@ -17,6 +17,7 @@ import (
 
 	"fairtui/data"
 	"fairtui/engine"
+	refdata "fairtui/reference-data"
 	"fairtui/store"
 )
 
@@ -76,7 +77,7 @@ type Model struct {
 	armedID string // the scenario that key acts on
 	notice  string // feedback in the footer until the next key
 
-	calendar *calendar // the open date picker; nil when closed
+	popup popup // the open picker; nil when none is
 
 	saves    *saver
 	saveErrs map[string]error // last failed save by scenario ID; copied, never changed in place
@@ -289,8 +290,8 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	if m.calendar != nil {
-		return m.handleCalendarKey(k)
+	if m.popup != nil {
+		return m.popup.key(m, k)
 	}
 
 	if m.editing {
@@ -993,6 +994,13 @@ const (
 	scChips                  // tag list (regulated frameworks)
 	scToggle                 // [x]/[ ] readiness item
 	scDate                   // YYYY-MM-DD, picked from a calendar (reviewed)
+	scLookup                 // picked from a reference-data list (asset kind)
+)
+
+// Keys of the fields that are set by a popup.
+const (
+	scenReviewed  = "reviewed"
+	scenAssetKind = "asset.kind"
 )
 
 type scenField struct {
@@ -1009,10 +1017,10 @@ func (m Model) scenarioFields() []scenField {
 		{"name", "name", scText},
 		{"horizon", "horizon", scSelect},
 		{"owner", "owner", scText},
-		{"reviewed", "reviewed", scDate},
+		{scenReviewed, "reviewed", scDate},
 		{"narrative", "narrative", scNarr},
 		{"asset.name", "name", scText},
-		{"asset.kind", "kind", scText},
+		{scenAssetKind, "kind", scLookup},
 		{"asset.records", "records", scNum},
 		{"asset.regulated", "regulated", scChips},
 		{"threat.community", "community", scText},
@@ -1043,13 +1051,13 @@ func (m Model) getScenStr(f scenField) string {
 		return sc.Horizon
 	case "owner":
 		return sc.Owner
-	case "reviewed":
+	case scenReviewed:
 		return sc.Reviewed
 	case "narrative":
 		return sc.Narrative
 	case "asset.name":
 		return sc.Asset.Name
-	case "asset.kind":
+	case scenAssetKind:
 		return sc.Asset.Kind
 	case "asset.records":
 		return engine.CommaInt(sc.Asset.Records)
@@ -1079,7 +1087,9 @@ func (m *Model) setScenStr(f scenField, val string) {
 		m.scenario.Narrative = val
 	case "asset.name":
 		m.scenario.Asset.Name = val
-	case "asset.kind":
+	case scenReviewed:
+		m.scenario.Reviewed = val
+	case scenAssetKind:
 		m.scenario.Asset.Kind = val
 	case "asset.records":
 		if n, ok := parseNum(val); ok {
@@ -1207,7 +1217,10 @@ func (m Model) handleScenarioKey(k string) (tea.Model, tea.Cmd, bool) {
 			m.syncViewport()
 			return m, m.persistCmd(), true
 		case scDate:
-			m.calendar = newCalendar(m.scenario.Reviewed, time.Now())
+			m.popup = newCalendar(m.scenario.Reviewed, time.Now())
+			return m, nil, true
+		case scLookup:
+			m.popup = newLookup(refdata.AssetKinds, f.key, m.getScenStr(f))
 			return m, nil, true
 		case scChips:
 			m.editing = true

@@ -7,7 +7,6 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 )
 
 // A review date can be this far from today.
@@ -54,46 +53,38 @@ func addMonths(d time.Time, n int) time.Time {
 	return first.AddDate(0, 0, min(d.Day(), first.AddDate(0, 1, -1).Day())-1)
 }
 
-func (m Model) handleCalendarKey(k string) (tea.Model, tea.Cmd) {
-	c := m.calendar
+func (c *calendar) key(m Model, k string) (tea.Model, tea.Cmd) {
 	switch k {
 	case "left", "h":
-		m.calendar = c.on(c.day.AddDate(0, 0, -1))
+		m.popup = c.on(c.day.AddDate(0, 0, -1))
 	case "right", "l":
-		m.calendar = c.on(c.day.AddDate(0, 0, 1))
+		m.popup = c.on(c.day.AddDate(0, 0, 1))
 	case "up", "k":
-		m.calendar = c.on(c.day.AddDate(0, 0, -7))
+		m.popup = c.on(c.day.AddDate(0, 0, -7))
 	case "down", "j":
-		m.calendar = c.on(c.day.AddDate(0, 0, 7))
+		m.popup = c.on(c.day.AddDate(0, 0, 7))
 	case "[", "pgup":
-		m.calendar = c.on(addMonths(c.day, -1))
+		m.popup = c.on(addMonths(c.day, -1))
 	case "]", "pgdown":
-		m.calendar = c.on(addMonths(c.day, 1))
+		m.popup = c.on(addMonths(c.day, 1))
 	case "{":
-		m.calendar = c.on(addMonths(c.day, -12))
+		m.popup = c.on(addMonths(c.day, -12))
 	case "}":
-		m.calendar = c.on(addMonths(c.day, 12))
+		m.popup = c.on(addMonths(c.day, 12))
 	case "t":
-		m.calendar = c.on(c.today)
+		m.popup = c.on(c.today)
 	case "enter":
-		return m.closeCalendar(c.day.Format(time.DateOnly))
+		return m.pick(scenReviewed, c.day.Format(time.DateOnly))
 	case "backspace":
-		return m.closeCalendar("")
+		return m.pick(scenReviewed, "")
 	case "esc":
-		m.calendar = nil
+		m.popup = nil
 	}
 	return m, nil
 }
 
-func (m Model) closeCalendar(reviewed string) (tea.Model, tea.Cmd) {
-	m.calendar = nil
-	m.scenario.Reviewed = reviewed
-	m.syncViewport()
-	return m, m.persistCmd()
-}
-
-func (m Model) calendarView() string {
-	pal, c := m.pal(), m.calendar
+func (c *calendar) view(m Model) string {
+	pal := m.pal()
 	lines := []string{
 		m.fgb(pal["mauve"], c.day.Format("January 2006")),
 		m.fg(pal["subtext"], "Su Mo Tu We Th Fr Sa"),
@@ -128,26 +119,4 @@ func (m Model) calendarView() string {
 	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).
 		BorderForeground(lipgloss.Color(pal["mauve"])).Padding(0, 1).
 		Render(lipgloss.JoinVertical(lipgloss.Center, lines...))
-}
-
-// popup centers box over body, which is dimmed.
-func (m Model) popup(body, box string) string {
-	lines, boxLines := strings.Split(ansi.Strip(body), "\n"), strings.Split(box, "\n")
-	w := lipgloss.Width(box)
-	x, y := max(0, (m.width-w)/2), max(0, (len(lines)-len(boxLines))/2)
-	dim := m.pal()["surface2"]
-	for i, line := range lines {
-		if i < y || i >= y+len(boxLines) {
-			lines[i] = m.fg(dim, line)
-			continue
-		}
-		left := ansi.Truncate(line, x, "")
-		room := max(0, ansi.StringWidth(line)-x-w)
-		right := []rune(strings.TrimPrefix(line, ansi.Truncate(line, x+w, "")))
-		for ansi.StringWidth(string(right)) > room { // a wide character half under the box
-			right = right[1:]
-		}
-		lines[i] = m.fg(dim, padR(left, x)) + boxLines[i-y] + m.fg(dim, padL(string(right), room))
-	}
-	return strings.Join(lines, "\n")
 }

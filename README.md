@@ -128,7 +128,7 @@ reason and are left unchanged.
 | Tab | What it's for |
 | --- | --- |
 | **Register** | Landing screen — a searchable list of saved scenarios with their ALE. Create, rename, open, and delete scenarios here. |
-| **Scenario** | Asset, threat community, horizon, owner, review date, narrative, and a readiness checklist. Press `enter` on the review date for a calendar, from three years back to one year ahead. |
+| **Scenario** | Asset, threat community, horizon, owner, review date, narrative, and a readiness checklist. Press `enter` on the review date for a calendar, from three years back to one year ahead, or on the asset kind for a list to pick from. |
 | **Inputs** | PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ. |
 | **Simulate** | Run the Monte Carlo; read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers. |
 | **Results** | Headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado. With a future state: ALE, VaR95 and P(any loss) for both states, the control's yearly cost, and the net benefit. |
@@ -190,6 +190,7 @@ fair-tui/
     data/              scenario, inputs, register, themes, shared types
     charts/            histogram, braille LEC, tornado, sparkline, PERT track
     content/           communication cards + export builders
+    reference-data/    lookup lists in YAML, built into the binary
     store/             JSON scenario persistence (~/.fairtui/scenarios)
     ui/                Bubble Tea model, update loop, and the tab views
     run.command        macOS double-click launcher
@@ -213,5 +214,9 @@ fmt.Println(engine.FmtMoney(res.Stats.Mean))
 ---
 
 ## License
+
+The asset kinds in `fairtui-go/reference-data/asset-kind.yaml` come from
+[VERIS](https://github.com/vz-risk/veris) and are licensed
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 This project is provided as-is for risk-quantification and educational use.

@@ -1,0 +1,407 @@
+# Lookup values for the asset kind on the Scenario tab.
+# The app shows the items in this order; keep items of one type together.
+title: Asset kind
+# Changed from the original: each label is split into type, category and description.
+source: VERIS asset.assets.variety, https://github.com/vz-risk/veris
+license: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+items:
+  - type: Media
+    category: Disk drive
+    description: Hard disk drive
+    reference: VERIS asset.assets.variety "M - Disk drive"
+  - type: Media
+    category: Disk media
+    description: Disk media (e.g., CDs, DVDs)
+    reference: VERIS asset.assets.variety "M - Disk media"
+  - type: Media
+    category: Documents
+    description: Documents
+    reference: VERIS asset.assets.variety "M - Documents"
+  - type: Media
+    category: Flash drive
+    description: Flash drive or card
+    reference: VERIS asset.assets.variety "M - Flash drive"
+  - type: Media
+    category: Payment card
+    description: Payment card (e.g., magstripe, EMV)
+    reference: VERIS asset.assets.variety "M - Payment card"
+  - type: Media
+    category: Smart card
+    description: Identity smart card
+    reference: VERIS asset.assets.variety "M - Smart card"
+  - type: Media
+    category: SIM card
+    description: Subscriber Identity Module found in mobile devices
+    reference: VERIS asset.assets.variety "M - SIM card"
+  - type: Media
+    category: Tapes
+    description: Backup tapes
+    reference: VERIS asset.assets.variety "M - Tapes"
+  - type: Media
+    category: Other
+    description: Variety known but not listed
+    reference: VERIS asset.assets.variety "M - Other"
+  - type: Media
+    category: Unknown
+    description: Variety not known
+    reference: VERIS asset.assets.variety "M - Unknown"
+  - type: Media
+    category: Fax
+    description: The output of a fax machine
+    reference: VERIS asset.assets.variety "M - Fax"
+  - type: Network
+    category: Access reader
+    description: Access control reader (e.g., badge, biometric)
+    reference: VERIS asset.assets.variety "N - Access reader"
+  - type: Network
+    category: Broadband
+    description: Mobile broadband network
+    reference: VERIS asset.assets.variety "N - Broadband"
+  - type: Network
+    category: Camera
+    description: Camera or surveillance system
+    reference: VERIS asset.assets.variety "N - Camera"
+  - type: Network
+    category: Firewall
+    description: Firewall
+    reference: VERIS asset.assets.variety "N - Firewall"
+  - type: Network
+    category: IDS
+    description: IDS or IPs
+    reference: VERIS asset.assets.variety "N - IDS"
+  - type: Network
+    category: LAN
+    description: Wired LAN
+    reference: VERIS asset.assets.variety "N - LAN"
+  - type: Network
+    category: NAS
+    description: Network area storage (NAS)
+    reference: VERIS asset.assets.variety "N - NAS"
+  - type: Network
+    category: PBX
+    description: Private branch exchange (PBX)
+    reference: VERIS asset.assets.variety "N - PBX"
+  - type: Network
+    category: PLC
+    description: Programmable logic controller (PLC)
+    reference: VERIS asset.assets.variety "N - PLC"
+  - type: Network
+    category: Private WAN
+    description: Private WAN
+    reference: VERIS asset.assets.variety "N - Private WAN"
+  - type: Network
+    category: Public WAN
+    description: Public WAN
+    reference: VERIS asset.assets.variety "N - Public WAN"
+  - type: Network
+    category: Remote access
+    description: Remote access
+    reference: VERIS asset.assets.variety "N - Remote access"
+  - type: Network
+    category: Router or switch
+    description: Router or switch
+    reference: VERIS asset.assets.variety "N - Router or switch"
+  - type: Network
+    category: RTU
+    description: Remote terminal unit (RTU)
+    reference: VERIS asset.assets.variety "N - RTU"
+  - type: Network
+    category: SAN
+    description: Storage area network (SAN)
+    reference: VERIS asset.assets.variety "N - SAN"
+  - type: Network
+    category: Telephone
+    description: Telephone
+    reference: VERIS asset.assets.variety "N - Telephone"
+  - type: Network
+    category: VoIP adapter
+    description: VoIP adapter
+    reference: VERIS asset.assets.variety "N - VoIP adapter"
+  - type: Network
+    category: WLAN
+    description: Wireless LAN
+    reference: VERIS asset.assets.variety "N - WLAN"
+  - type: Network
+    category: Other
+    description: Variety known but not listed
+    reference: VERIS asset.assets.variety "N - Other"
+  - type: Network
+    category: Unknown
+    description: Variety not known
+    reference: VERIS asset.assets.variety "N - Unknown"
+  - type: People
+    category: Auditor
+    description: Auditor
+    reference: VERIS asset.assets.variety "P - Auditor"
+  - type: People
+    category: Call center
+    description: Call center
+    reference: VERIS asset.assets.variety "P - Call center"
+  - type: People
+    category: Cashier
+    description: Cashier
+    reference: VERIS asset.assets.variety "P - Cashier"
+  - type: People
+    category: Customer
+    description: Customer
+    reference: VERIS asset.assets.variety "P - Customer"
+  - type: People
+    category: Developer
+    description: Developer
+    reference: VERIS asset.assets.variety "P - Developer"
+  - type: People
+    category: End-user
+    description: End-user of the victim's products and/or services. Child of 'P - End-user or employee'
+    reference: VERIS asset.assets.variety "P - End-user"
+  - type: People
+    category: End-user or employee
+    description: End-user or regular employee not otherwise listed. Parent of 'P - End-user' or 'P - Other employee'
+    reference: VERIS asset.assets.variety "P - End-user or employee"
+  - type: People
+    category: Executive
+    description: Senior staff with legal responsibility such as board members and corporate officers
+    reference: VERIS asset.assets.variety "P - Executive"
+  - type: People
+    category: Finance
+    description: Finance
+    reference: VERIS asset.assets.variety "P - Finance"
+  - type: People
+    category: Former employee
+    description: Former employee
+    reference: VERIS asset.assets.variety "P - Former employee"
+  - type: People
+    category: Guard
+    description: Guard
+    reference: VERIS asset.assets.variety "P - Guard"
+  - type: People
+    category: Helpdesk
+    description: Helpdesk
+    reference: VERIS asset.assets.variety "P - Helpdesk"
+  - type: People
+    category: Human resources
+    description: Human resources
+    reference: VERIS asset.assets.variety "P - Human resources"
+  - type: People
+    category: Maintenance
+    description: Maintenance
+    reference: VERIS asset.assets.variety "P - Maintenance"
+  - type: People
+    category: Manager
+    description: Manager
+    reference: VERIS asset.assets.variety "P - Manager"
+  - type: People
+    category: Other employee
+    description: Regular employee not otherwise listed. Child of 'P - End-user or employee'
+    reference: VERIS asset.assets.variety "P - Other employee"
+  - type: People
+    category: Partner
+    description: Partner (B2B)
+    reference: VERIS asset.assets.variety "P - Partner"
+  - type: People
+    category: System admin
+    description: Administrator
+    reference: VERIS asset.assets.variety "P - System admin"
+  - type: People
+    category: Other
+    description: Variety known but not listed
+    reference: VERIS asset.assets.variety "P - Other"
+  - type: People
+    category: Unknown
+    description: Variety not known
+    reference: VERIS asset.assets.variety "P - Unknown"
+  - type: Server
+    category: Authentication
+    description: Authentication
+    reference: VERIS asset.assets.variety "S - Authentication"
+  - type: Server
+    category: Backup
+    description: Backup
+    reference: VERIS asset.assets.variety "S - Backup"
+  - type: Server
+    category: Configuration or patch management
+    description: Servers maintaining or deploying configurations or patches to other assets
+    reference: VERIS asset.assets.variety "S - Configuration or patch management"
+  - type: Server
+    category: Code repository
+    description: Code repository
+    reference: VERIS asset.assets.variety "S - Code repository"
+  - type: Server
+    category: Database
+    description: Database
+    reference: VERIS asset.assets.variety "S - Database"
+  - type: Server
+    category: DCS
+    description: Distributed control system (DCS)
+    reference: VERIS asset.assets.variety "S - DCS"
+  - type: Server
+    category: DHCP
+    description: DHCP
+    reference: VERIS asset.assets.variety "S - DHCP"
+  - type: Server
+    category: Directory
+    description: Directory (LDAP, AD)
+    reference: VERIS asset.assets.variety "S - Directory"
+  - type: Server
+    category: DNS
+    description: DNS
+    reference: VERIS asset.assets.variety "S - DNS"
+  - type: Server
+    category: File
+    description: File
+    reference: VERIS asset.assets.variety "S - File"
+  - type: Server
+    category: ICS
+    description: Industrial Control System (ICS). Includes Supervisory Control And Data Acquisition (SCADA) systems.
+    reference: VERIS asset.assets.variety "S - ICS"
+  - type: Server
+    category: LLM application
+    description: Large Language Model application, including chatbots and custom coded applications
+    reference: VERIS asset.assets.variety "S - LLM application"
+  - type: Server
+    category: Log
+    description: Log or event management
+    reference: VERIS asset.assets.variety "S - Log"
+  - type: Server
+    category: Mail
+    description: Mail
+    reference: VERIS asset.assets.variety "S - Mail"
+  - type: Server
+    category: Mainframe
+    description: Mainframe
+    reference: VERIS asset.assets.variety "S - Mainframe"
+  - type: Server
+    category: Payment switch
+    description: Payment switch or gateway
+    reference: VERIS asset.assets.variety "S - Payment switch"
+  - type: Server
+    category: POS controller
+    description: POS controller
+    reference: VERIS asset.assets.variety "S - POS controller"
+  - type: Server
+    category: Print
+    description: Print
+    reference: VERIS asset.assets.variety "S - Print"
+  - type: Server
+    category: Proxy
+    description: Proxy
+    reference: VERIS asset.assets.variety "S - Proxy"
+  - type: Server
+    category: Secrets vault
+    description: Secrets vault used to store passwords for use in the environment
+    reference: VERIS asset.assets.variety "S - Secrets vault"
+  - type: Server
+    category: VM host
+    description: Virtual Host
+    reference: VERIS asset.assets.variety "S - VM host"
+  - type: Server
+    category: Web application
+    description: Web application
+    reference: VERIS asset.assets.variety "S - Web application"
+  - type: Server
+    category: Other
+    description: Variety known but not listed
+    reference: VERIS asset.assets.variety "S - Other"
+  - type: Server
+    category: Unknown
+    description: Variety not known
+    reference: VERIS asset.assets.variety "S - Unknown"
+  - type: Public Terminal
+    category: ATM
+    description: Automated Teller Machine (ATM)
+    reference: VERIS asset.assets.variety "T - ATM"
+  - type: Public Terminal
+    category: Gas terminal
+    description: Gas "pay-at-the-pump" terminal
+    reference: VERIS asset.assets.variety "T - Gas terminal"
+  - type: Public Terminal
+    category: Kiosk
+    description: Self-service kiosk
+    reference: VERIS asset.assets.variety "T - Kiosk"
+  - type: Public Terminal
+    category: PED pad
+    description: Detached PIN pad or card reader
+    reference: VERIS asset.assets.variety "T - PED pad"
+  - type: Public Terminal
+    category: Other
+    description: Variety known but not listed
+    reference: VERIS asset.assets.variety "T - Other"
+  - type: Public Terminal
+    category: Unknown
+    description: Variety not known
+    reference: VERIS asset.assets.variety "T - Unknown"
+  - type: User Device
+    category: Auth token
+    description: Authentication token or device
+    reference: VERIS asset.assets.variety "U - Auth token"
+  - type: User Device
+    category: Desktop
+    description: Desktop or workstation. Child to 'U - Desktop or laptop'
+    reference: VERIS asset.assets.variety "U - Desktop"
+  - type: User Device
+    category: Desktop or laptop
+    description: Desktop, workstation, or laptop. Parent to 'U - Desktop' and 'U - Laptop'
+    reference: VERIS asset.assets.variety "U - Desktop or laptop"
+  - type: User Device
+    category: Laptop
+    description: Laptop. Child to 'U - Desktop or laptop'
+    reference: VERIS asset.assets.variety "U - Laptop"
+  - type: User Device
+    category: Media
+    description: Media player or recorder
+    reference: VERIS asset.assets.variety "U - Media"
+  - type: User Device
+    category: Mobile phone
+    description: Mobile phone or smartphone
+    reference: VERIS asset.assets.variety "U - Mobile phone"
+  - type: User Device
+    category: Peripheral
+    description: Peripheral (e.g., printer, copier, fax)
+    reference: VERIS asset.assets.variety "U - Peripheral"
+  - type: User Device
+    category: POS terminal
+    description: POS terminal
+    reference: VERIS asset.assets.variety "U - POS terminal"
+  - type: User Device
+    category: Tablet
+    description: Tablet
+    reference: VERIS asset.assets.variety "U - Tablet"
+  - type: User Device
+    category: Telephone
+    description: Telephone
+    reference: VERIS asset.assets.variety "U - Telephone"
+  - type: User Device
+    category: VoIP phone
+    description: VoIP phone
+    reference: VERIS asset.assets.variety "U - VoIP phone"
+  - type: User Device
+    category: Other
+    description: Variety known but not listed
+    reference: VERIS asset.assets.variety "U - Other"
+  - type: User Device
+    category: Unknown
+    description: Variety not known
+    reference: VERIS asset.assets.variety "U - Unknown"
+  - type: Embedded
+    category: Telemetry
+    description: A dedicated device that collects data about the physical world
+    reference: VERIS asset.assets.variety "E - Telemetry"
+  - type: Embedded
+    category: Telematics
+    description: A dedicated device that affects the real world
+    reference: VERIS asset.assets.variety "E - Telematics"
+  - type: Embedded
+    category: Other
+    description: Variety known but not listed
+    reference: VERIS asset.assets.variety "E - Other"
+  - type: Embedded
+    category: Unknown
+    description: Variety not known
+    reference: VERIS asset.assets.variety "E - Unknown"
+  - type: Unknown
+    category: Unknown
+    description: Unknown type of asset
+    reference: VERIS asset.assets.variety "Unknown"
+  - type: Other
+    category: Other
+    description: Asset type known but not User Device, Server, Public Terminal, Server, People, Network, or Media
+    reference: VERIS asset.assets.variety "Other"
