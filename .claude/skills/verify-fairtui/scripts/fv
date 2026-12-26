@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# fv: drive the real FAIR TUI in a private tmux server with a throwaway HOME.
+# Usage: fv <command> <run> [args]     (run "fv help" for the list)
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+fv start   <run>                build the current source, launch it, wait until usable
+                                (reuses the run's store if one exists, so stop+start = relaunch)
+fv doctor  <run>                read-only: is this instance worth driving?
+fv keys    <run> <key>...       send tmux key names: Enter Escape Up Down Left Right Tab BTab Space BSpace C-r C-u 3 n /
+fv type    <run> <text>         send literal text
+fv wait    <run> <text> [secs]  block until text is on screen (default 10s); exit 1 on timeout
+fv gone    <run> <text> [secs]  block until text is NOT on screen
+fv screen  <run>                print the current screen
+fv shot    <run> <name>         save the screen as evidence (.txt plain, .ansi with colour)
+fv store   <run> [id]           list the scenario files, or print one
+fv waitstore <run> <id> <text> [secs]  block until <id>.json contains text (saves are async)
+fv snapstore <run> <name>       copy the scenario files into evidence
+fv exited  <run> [secs]         wait for the app to exit and print its exit status
+fv stop    <run>                end this run's app and tmux server; keep store and evidence
+fv cleanup <run>                stop, then delete the binary and store; keep evidence
+Env: FV_ROOT (default /tmp/fairtui-verify), FV_COLS (160), FV_ROWS (60)
+USAGE
+}
+die() { echo "fv: $*" >&2; exit 1; }
+
+cmd=${1:-help}; [ $# -gt 0 ] && shift
+case $cmd in help|-h|--help) usage; exit 0;; esac
+run=${1:-}; [ -n "$run" ] || { usage >&2; exit 2; }; shift
+[[ $run =~ ^[A-Za-z0-9_-]+$ ]] || die "run name must match [A-Za-z0-9_-]+"
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+src=$(cd "$here/../../../../fairtui-go" && pwd -P)
+dir=${FV_ROOT:-/tmp/fairtui-verify}/$run
+bin=$dir/bin/fairtui; home=$dir/home; ev=$dir/evidence; store=$home/.fairtui/scenarios
+sock=fv-$run
+
+t() { command tmux -L "$sock" "$@"; }
+alive() { [ "$(t display-message -p -t app '#{pane_dead}' 2>/dev/null)" = 0 ]; }
+need() { alive || die "run '$run' has no live app (fv start $run)"; }
+log() { mkdir -p "$ev"; printf '%s %s\n' "$(date +%H:%M:%S)" "$*" >>"$ev/actions.log"; }
+screen() { t capture-pane -p -t app; }
+# Not a pipe into grep -q: pipefail would turn the early exit into a failure.
+has() { local s; s=$(screen) || return 1; [[ $s == *"$1"* ]]; }
+until_true() { # secs cmd...
+  local end=$((SECONDS + $1)); shift
+  while ! "$@"; do [ $SECONDS -lt $end ] || return 1; sleep 0.1; done
+}
+lacks() { ! has "$1"; }
+dead() { ! alive; }
+stored() { local s; s=$(cat "$store/$1.json" 2>/dev/null) || return 1; [[ $s == *"$2"* ]]; }
+
+case $cmd in
+start)
+  command -v tmux >/dev/null || die "tmux is required"
+  ! t has-session -t app 2>/dev/null || die "run '$run' already has a session; fv stop $run first"
+  mkdir -p "$dir/bin" "$home" "$ev"
+  (cd "$src" && go build -o "$bin" .)          # before HOME changes, so the Go caches are reused
+  printf '%s\n' 'set -g remain-on-exit on' 'set -g escape-time 0' 'set -g status off' \
+    'set -g default-terminal "tmux-256color"' 'set -ga terminal-features ",*:RGB"' >"$dir/tmux.conf"
+  t -f "$dir/tmux.conf" new-session -d -s app -x "${FV_COLS:-160}" -y "${FV_ROWS:-60}" \
+    env HOME="$home" COLORTERM=truecolor "$bin"
+  log "start ${FV_COLS:-160}x${FV_ROWS:-60}"
+  # ALE= in the footer means the initial simulation landed; "saved" means it was persisted.
+  until_true 15 has 'ALE=' && until_true 5 has 'saved ·' || { screen >&2 || true; die "app did not become ready"; }
+  echo "ready: run=$run evidence=$ev" ;;
+doctor)
+  bad=0
+  ok() { echo "ok    $1"; }; no() { echo "FAIL  $1"; bad=1; }
+  if alive; then ok "app is running"; else no "app is not running"; fi
+  case "$(t display-message -p -t app '#{pane_start_command}' 2>/dev/null)" in
+    *"HOME=$home"*"$bin"*) ok "sandboxed HOME: $home";; *) no "session is not our sandboxed binary";; esac
+  if [ -x "$bin" ] && [ -z "$(find "$src" \( -name '*.go' -o -name go.mod -o -name go.sum \) -newer "$bin")" ]
+  then ok "binary matches current source"; else no "binary is missing or older than source; fv stop + fv start"; fi
+  if ls "$store"/*.json >/dev/null 2>&1; then ok "store has $(ls "$store"/*.json | wc -l | tr -d ' ') scenario(s)"
+  else echo "note  store is empty (expected only after deleting everything)"; fi
+  if has '◆ FAIR'; then ok "UI is drawn"; else no "UI header not on screen (help overlay open?)"; fi
+  exit $bad ;;
+keys)  need; [ $# -gt 0 ] || die "keys: nothing to send"
+       # One at a time: a burst can be read as a single multi-rune key event.
+       for k in "$@"; do t send-keys -t app "$k"; sleep 0.05; done; log "keys $*" ;;
+type)  need; t send-keys -t app -l -- "${1:?text}"; sleep 0.1; log "type $1" ;;
+wait)  until_true "${2:-10}" has "${1:?text}" || { screen >&2 || true; die "timed out waiting for: $1"; }; log "saw $1" ;;
+gone)  need; until_true "${2:-10}" lacks "${1:?text}" || { screen >&2; die "still on screen: $1"; }; log "gone $1" ;;
+screen) screen ;;
+shot)  n=${1:?name}; mkdir -p "$ev"; screen >"$ev/$n.txt"; t capture-pane -e -p -t app >"$ev/$n.ansi"
+       log "shot $n"; echo "$ev/$n.txt" ;;
+store) if [ $# -gt 0 ]; then cat "$store/$1.json"; else ls -1 "$store"; fi ;;
+waitstore) until_true "${3:-5}" stored "${1:?id}" "${2:?text}" || die "$1.json never contained: $2"; log "stored $1: $2" ;;
+snapstore) n=${1:?name}; mkdir -p "$ev/$n"; cp "$store"/*.json "$ev/$n/"; log "snapstore $n"; echo "$ev/$n" ;;
+exited) t has-session -t app 2>/dev/null || die "run '$run' has no session"
+       until_true "${1:-5}" dead || die "app is still running"
+       s=$(t display-message -p -t app '#{pane_dead_status}'); log "exited $s"; echo "exit status $s" ;;
+stop)  t kill-server 2>/dev/null || true; [ ! -d "$dir" ] || log stop; echo "stopped $run" ;;
+cleanup) t kill-server 2>/dev/null || true
+       rm -rf "$dir/bin" "$home" "$dir/tmux.conf"; echo "cleaned $run; evidence kept in $ev" ;;
+*) usage >&2; exit 2 ;;
+esac
