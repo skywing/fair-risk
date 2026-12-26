@@ -445,18 +445,22 @@ func reverse(s string) string {
 	return string(r)
 }
 
-func pad(s string, n int) string    { return padRight(s, n) }
+func pad(s string, n int) string { return padRight(s, n) }
+
+// padRight and padLeft count characters, not bytes: block glyphs are 3 bytes each.
 func padRight(s string, n int) string {
-	if len(s) >= n {
-		return s[:n]
+	r := []rune(s)
+	if len(r) >= n {
+		return string(r[:n])
 	}
-	return s + strings.Repeat(" ", n-len(s))
+	return s + strings.Repeat(" ", n-len(r))
 }
 func padLeft(s string, n int) string {
-	if len(s) >= n {
+	w := len([]rune(s))
+	if w >= n {
 		return s
 	}
-	return strings.Repeat(" ", n-len(s)) + s
+	return strings.Repeat(" ", n-w) + s
 }
 func center(s string, n int) string {
 	if len(s) >= n {

@@ -3,7 +3,11 @@ package ui
 import (
 	"testing"
 
+	"github.com/charmbracelet/lipgloss"
+
+	"fairtui/charts"
 	"fairtui/data"
+	"fairtui/engine"
 	"fairtui/store"
 )
 
@@ -402,5 +406,17 @@ func TestSetScenStr_Horizon(t *testing.T) {
 	m.setScenStr(f, "24 months")
 	if m.scenario.Horizon != "24 months" {
 		t.Errorf("horizon = %q; want '24 months'", m.scenario.Horizon)
+	}
+}
+
+// ── tornadoWidth ──────────────────────────────────────────────────────────────
+
+func TestTornadoWidth_RowFitsPanel(t *testing.T) {
+	rows := []engine.SensRow{{Name: "Secondary Loss", Corr: 0.4}, {Name: "TEF", Corr: -0.4}}
+	for inner := 33; inner <= 80; inner++ {
+		out := charts.Tornado(rows, tornadoWidth(inner), "#ffffff", "#ffffff", "#ffffff")
+		if w := lipgloss.Width(out); w > inner-2 {
+			t.Errorf("inner %d: tornado is %d wide, only %d available", inner, w, inner-2)
+		}
 	}
 }

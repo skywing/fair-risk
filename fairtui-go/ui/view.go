@@ -698,6 +698,12 @@ func (m Model) distributionView(inner int) string {
 
 // ── results ──────────────────────────────────────────────────────────────────
 
+// tornadoWidth sizes the tornado bars so a row (16 name + bars + 1 axis +
+// 6 value) fits inside a panel with one column of padding on each side.
+func tornadoWidth(inner int) int {
+	return max(8, min(24, inner-2-23))
+}
+
 func (m Model) viewResults() string {
 	pal := m.pal()
 	if m.run == nil {
@@ -738,7 +744,7 @@ func (m Model) viewResults() string {
 
 	tor := m.fg(pal["overlay"], "run a simulation")
 	if m.tornado != nil {
-		tor = charts.Tornado(m.tornado, 24, pal["peach"], pal["blue"], pal["surface1"])
+		tor = charts.Tornado(m.tornado, tornadoWidth(inner2), pal["peach"], pal["blue"], pal["surface1"])
 	}
 	torP := m.panel("◇ sensitivity · Spearman ρ tornado", tor, inner2, pal["peach"])
 	row2 := lipgloss.JoinHorizontal(lipgloss.Top, pct, torP)

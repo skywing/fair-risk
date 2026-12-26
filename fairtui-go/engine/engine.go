@@ -300,6 +300,8 @@ func RunSensitivity(in data.Inputs, iterations int) []SensRow {
 	return out
 }
 
+// ranks returns 1-based ranks, giving tied values the average of their ranks.
+// Ties are the norm here: most simulated years have zero loss.
 func ranks(a []float64) []float64 {
 	idx := make([]int, len(a))
 	for i := range idx {
@@ -307,8 +309,16 @@ func ranks(a []float64) []float64 {
 	}
 	sort.Slice(idx, func(x, y int) bool { return a[idx[x]] < a[idx[y]] })
 	r := make([]float64, len(a))
-	for rank, i := range idx {
-		r[i] = float64(rank + 1)
+	for lo := 0; lo < len(idx); {
+		hi := lo + 1
+		for hi < len(idx) && a[idx[hi]] == a[idx[lo]] {
+			hi++
+		}
+		avg := float64(lo+1+hi) / 2 // mean of 1-based ranks lo+1..hi
+		for _, i := range idx[lo:hi] {
+			r[i] = avg
+		}
+		lo = hi
 	}
 	return r
 }

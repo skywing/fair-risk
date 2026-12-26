@@ -235,3 +235,40 @@ func TestRunSensitivity(t *testing.T) {
 		}
 	}
 }
+
+// ── ranks / spearman with ties ───────────────────────────────────────────────
+
+func TestRanks_TiesShareAverage(t *testing.T) {
+	got := ranks([]float64{0, 5, 0, 7, 0, 5})
+	want := []float64{2, 4.5, 2, 6, 2, 4.5}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("ranks = %v, want %v", got, want)
+		}
+	}
+}
+
+// Most simulated years have zero loss, so tied losses must not depend on the
+// order in which the samples happen to arrive.
+func TestSpearman_TiesIgnoreSampleOrder(t *testing.T) {
+	const n = 1000
+	a, b := make([]float64, n), make([]float64, n)
+	ra, rb := make([]float64, n), make([]float64, n)
+	for i := 0; i < n; i++ {
+		a[i] = float64(i)
+		if i >= 900 {
+			b[i] = float64(i)
+		}
+		ra[n-1-i], rb[n-1-i] = a[i], b[i]
+	}
+	x, y := spearman(a, b), spearman(ra, rb)
+	if math.Abs(x-y) > 1e-12 {
+		t.Errorf("spearman depends on sample order: %v vs %v", x, y)
+	}
+}
+
+func TestSpearman_ConstantIsZero(t *testing.T) {
+	if got := spearman([]float64{1, 2, 3, 4}, []float64{0, 0, 0, 0}); got != 0 {
+		t.Errorf("spearman against a constant = %v, want 0", got)
+	}
+}
