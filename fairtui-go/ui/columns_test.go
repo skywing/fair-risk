@@ -97,3 +97,15 @@ func TestResults_RowsLineUp(t *testing.T) {
 		}
 	}
 }
+
+func TestResults_PercentilesRunFromMaxToMin(t *testing.T) {
+	view := ansi.Strip(ran(inputsModel()).viewResults())
+	last := -1
+	for _, label := range []string{"max", "p99", "p95", "p90", "p75", "p50", "p25", "p10", "min"} {
+		at := strings.Index(view, "│ "+label+" ")
+		if at <= last {
+			t.Fatalf("%s is missing or out of order in\n%s", label, view)
+		}
+		last = at
+	}
+}

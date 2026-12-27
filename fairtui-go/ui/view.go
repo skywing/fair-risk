@@ -804,9 +804,9 @@ func (m Model) viewResults() string {
 		color string
 	}
 	prs := []pr{
-		{"min", s.Min, pal["subtext"]}, {"p10", s.P10, pal["green"]}, {"p25", s.P25, pal["teal"]},
-		{"p50", s.Median, pal["blue"]}, {"p75", s.P75, pal["lavender"]}, {"p90", s.P90, pal["peach"]},
-		{"p95", s.P95, pal["maroon"]}, {"p99", s.P99, pal["red"]}, {"max", s.Max, pal["red"]},
+		{"max", s.Max, pal["red"]}, {"p99", s.P99, pal["red"]}, {"p95", s.P95, pal["maroon"]},
+		{"p90", s.P90, pal["peach"]}, {"p75", s.P75, pal["lavender"]}, {"p50", s.Median, pal["blue"]},
+		{"p25", s.P25, pal["teal"]}, {"p10", s.P10, pal["green"]}, {"min", s.Min, pal["subtext"]},
 	}
 	barW := min(20, pctInner-2-6-lipgloss.Width(engine.FmtMoney(s.Max))-1) // what the label and value leave
 	var plines []string
