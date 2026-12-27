@@ -15,6 +15,7 @@ import (
 func openTags(t *testing.T, tags ...string) Model {
 	t.Helper()
 	m := scenarioModel("")
+	m.listDir = t.TempDir()
 	m.sel = slices.IndexFunc(m.scenarioFields(), func(f scenField) bool { return f.key == "asset.regulated" })
 	m.scenario.Asset.Regulated = tags
 	m.vp.Width, m.vp.Height = m.width, m.height-3
@@ -37,9 +38,9 @@ func TestRegulated_Tags(t *testing.T) {
 		"several in one visit":              {"GDPR", []string{"sox", "enter", "pci", "enter"}, "GDPR|SOX|PCI DSS", true},
 		"typing finds a listed tag":         {"", []string{"hip", "enter"}, "HIPAA", true},
 		"typing a tag it has":               {"GDPR|SOX", []string{"gdpr", "enter"}, "SOX", true},
-		"adds a new value":                  {"GDPR", []string{" Client contract ", "enter"}, "GDPR|Client contract", true},
-		"new value that is part of another": {"", []string{"PCI", "down", "enter"}, "PCI", true},
-		"no second copy in other case":      {"", []string{"acme", "enter", "ACME", "enter"}, "", true},
+		"adds a new value":                  {"GDPR", []string{" Client contract ", "enter", "enter"}, "GDPR|Client contract", true},
+		"new value that is part of another": {"", []string{"PCI", "down", "enter", "enter"}, "PCI", true},
+		"no second copy in other case":      {"", []string{"acme", "enter", "enter", "ACME", "enter"}, "", true},
 		"old tag can be removed":            {"GDPR|HIPAA-lite", []string{"hipaa-lite", "enter"}, "GDPR", true},
 		"backspace removes the last":        {"GDPR|SOX", []string{"backspace"}, "GDPR", true},
 		"backspace edits text first":        {"GDPR", []string{"x", "backspace"}, "GDPR", true},
@@ -48,7 +49,7 @@ func TestRegulated_Tags(t *testing.T) {
 		"spaces add nothing new":            {"GDPR", []string{"  ", "esc", "esc"}, "GDPR", false},
 		"esc clears the text first":         {"GDPR", []string{"sox", "esc"}, "GDPR", true},
 		"esc closes and keeps tags":         {"GDPR", []string{"sox", "enter", "esc"}, "GDPR|SOX", false},
-		"letters are text, not keys":        {"", []string{"q", "1", "?", "/", "enter"}, "q1?/", true},
+		"letters are text, not keys":        {"", []string{"q", "1", "?", "/", "enter", "enter"}, "q1?/", true},
 	} {
 		var tags []string
 		if tc.tags != "" {
@@ -64,6 +65,7 @@ func TestRegulated_Tags(t *testing.T) {
 // A tag typed in one scenario is offered in the others.
 func TestRegulated_OffersOwnTags(t *testing.T) {
 	m := scenarioModel("")
+	m.listDir = t.TempDir()
 	m.sel = openTags(t).sel
 	m.vp.Width, m.vp.Height = m.width, m.height-3
 	m.scenario.Asset.Regulated = nil
@@ -78,7 +80,7 @@ func TestRegulated_OffersOwnTags(t *testing.T) {
 func TestRegulated_LeavesOtherCopiesAlone(t *testing.T) {
 	tags := make([]string, 2, 8)
 	copy(tags, []string{"GDPR", "SOX"})
-	press(openTags(t, tags...), "gdpr", "enter", "backspace", "zzz", "enter")
+	press(openTags(t, tags...), "gdpr", "enter", "backspace", "zzz", "enter", "enter")
 	if !slices.Equal(tags, []string{"GDPR", "SOX"}) || tags[:3][2] != "" {
 		t.Errorf("the original list became %q", tags[:3])
 	}
@@ -99,7 +101,7 @@ func TestRegulated_View(t *testing.T) {
 		if w2, h2 := lipgloss.Size(box()); w2 != w || h2 != h {
 			t.Errorf("%v: the box went from %dx%d to %dx%d", size, w, h, w2, h2)
 		}
-		m = press(m, "enter")
+		m = press(m, "enter", "enter")
 		assertView(t, box(), "Regulated · 3 tags", "▸ ✓ Your own")
 		m = press(m, "backspace") // the row shows which tag was removed
 		assertView(t, box(), "Regulated · 2 tags", "▸   Your own", "Acme")

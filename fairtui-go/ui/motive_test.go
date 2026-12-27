@@ -15,6 +15,7 @@ import (
 func openMotive(t *testing.T, motive string, others ...string) Model {
 	t.Helper()
 	m := scenarioModel("")
+	m.listDir = t.TempDir()
 	m.sel = slices.IndexFunc(m.scenarioFields(), func(f scenField) bool { return f.key == "threat.motive" })
 	m.scenario.Threat.Motive = motive
 	for _, o := range others {
@@ -39,8 +40,8 @@ func TestMotive_Tags(t *testing.T) {
 		"adds to old text":           {old, []string{"fun", "enter"}, old + " · Fun, curiosity or pride"},
 		"removes an old value":       {old, []string{"resentment", "enter"}, "Financial gain"},
 		"unticks a listed value":     {old, []string{"financial", "enter"}, "resentment"},
-		"own value":                  {"", []string{"Boredom", "enter"}, "Boredom"},
-		"separator cannot be typed":  {"", []string{"a · b", "enter"}, "a / b"},
+		"own value":                  {"", []string{"Boredom", "enter", "enter"}, "Boredom"},
+		"separator cannot be typed":  {"", []string{"a · b", "enter", "enter"}, "a / b"},
 		"backspace removes the last": {old, []string{"backspace"}, "Financial gain"},
 		"removing the only one":      {"Boredom", []string{"backspace"}, ""},
 		"looking changes nothing":    {" one·  two ·", []string{"down", "esc"}, " one·  two ·"},

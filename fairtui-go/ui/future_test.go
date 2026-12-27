@@ -14,7 +14,7 @@ import (
 
 var keyTypes = map[string]tea.KeyType{
 	"up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
-	"enter": tea.KeyEnter, "ctrl+u": tea.KeyCtrlU, "ctrl+e": tea.KeyCtrlE,
+	"enter": tea.KeyEnter, "ctrl+u": tea.KeyCtrlU, "ctrl+e": tea.KeyCtrlE, "ctrl+d": tea.KeyCtrlD,
 	"esc": tea.KeyEsc, "backspace": tea.KeyBackspace, "tab": tea.KeyTab, "pgdown": tea.KeyPgDown, "pgup": tea.KeyPgUp, "shift+tab": tea.KeyShiftTab,
 }
 

@@ -14,6 +14,7 @@ import (
 func openCommunity(t *testing.T, value string, others ...string) Model {
 	t.Helper()
 	m := scenarioModel("")
+	m.listDir = t.TempDir()
 	m.sel = slices.IndexFunc(m.scenarioFields(), func(f scenField) bool { return f.key == "threat.community" })
 	m.scenario.Threat.Community = value
 	for _, o := range others {
@@ -39,8 +40,8 @@ func TestThreatCommunity_PicksOne(t *testing.T) {
 		"starts on the value":           {insider, []string{"down", "enter"}, "Non-privileged insider", false},
 		"starts on it in any case":      {"privileged INSIDER", []string{"enter"}, insider, false},
 		"search":                        {"", []string{"/", "hack", "enter"}, "Hacktivist", false},
-		"own value":                     {insider, []string{"/", " Fraud ring ", "enter"}, "Fraud ring", false},
-		"own value inside a listed one": {"", []string{"/", "insider", "pgdown", "enter"}, "insider", false},
+		"own value":                     {insider, []string{"/", " Fraud ring ", "enter", "enter"}, "Fraud ring", false},
+		"own value inside a listed one": {"", []string{"/", "insider", "pgdown", "enter", "enter"}, "insider", false},
 		"listed value is not new":       {"", []string{"/", "HACKTIVIST", "down", "enter"}, "Hacktivist", false},
 		"old own value is kept":         {"Fraud ring", []string{"enter"}, "Fraud ring", false},
 		"esc":                           {"Fraud ring", []string{"up", "esc"}, "Fraud ring", false},

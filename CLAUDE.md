@@ -23,10 +23,10 @@ go test -race ./...  # before committing
 
 ## Architecture
 
-Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `content` ← `ui` ← `main`. `reference-data` (package `refdata`) is used only by `ui`.
+Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `content` ← `ui` ← `main`. `reference-data` (package `refdata`) is used by `store` and `ui`.
 
 - `data`: shared types, default scenario/inputs, themes. `engine`: sampling, Monte Carlo, Spearman sensitivity, and money formatting. Both are stdlib-only and usable headless; keep them that way.
-- `store`: one JSON file per scenario in `~/.fairtui/scenarios/`.
+- `store`: one JSON file per scenario in `~/.fairtui/scenarios/`, and the user's own lookup values in `~/.fairtui/reference-data/` (`store/lists.go`), one YAML file per list.
 - `charts` (uses Lip Gloss) and `content` (briefings, export text) return strings.
 - `reference-data`: lookup lists, one YAML file each, embedded in the binary. To add one, add the file and a `mustLoad` line in `refdata.go`; a bad file stops the app at launch, and the tests catch it.
 - `ui`: `model.go` has all state and key handling; `view.go` has all rendering.
@@ -37,7 +37,7 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 - Slow work and most store writes run as `tea.Cmd`s that return `simDoneMsg`, `savedMsg` or `deletedMsg`. Edits autosave by returning `m.persistCmd()`, which snapshots the active scenario; finishing a simulation also persists.
 - Write and delete scenario files only through `m.saves` (`ui/saver.go`). Commands run in no fixed order; it writes the latest version last. `main` calls `Model.Flush()` on exit.
 - A key that needs a second press sets `m.armed`; `handleKey` clears it on any other key. Act on the remembered ID (`armedID`, `renameID`), not on `regSel`, because the list can re-sort in between.
-- `handleKey` dispatches in priority order: help overlay → popup (`m.popup`: the calendar in `ui/calendar.go`, the reference-data list in `ui/lookup.go`, the tag box for regulated, motive and controls in `ui/tags.go`) → field editing → register text entry (search/name prompt) → global shortcuts → per-tab handler → viewport. A new text-entry mode must be intercepted before the global shortcuts, or typing `q` or a digit will quit or switch tabs.
+- `handleKey` dispatches in priority order: help overlay → popup (`m.popup`: the calendar in `ui/calendar.go`, the reference-data list in `ui/lookup.go`, the tag box for regulated, motive and controls in `ui/tags.go`, the form for the user's own values in `ui/own.go`) → field editing → register text entry (search/name prompt) → global shortcuts → per-tab handler → viewport. A new text-entry mode must be intercepted before the global shortcuts, or typing `q` or a digit will quit or switch tabs.
 - Tabs are positional: `tabs`, `tabGlyphs`, the `tab*` constants, the `"1"`–`"8"` key case, and the `renderTab()` switch must stay aligned.
 - `m.sel` indexes into field lists. The Inputs view hardcodes positions from `inputFields()` (groups of 3 per factor, then 12 = P(secondary), 13 = λ), so reordering that list means updating `viewInputs`/`factorBlock`. A new Scenario field needs entries in `scenarioFields`, `getScenStr`/`setScenStr`, and `viewScenario`.
 - Colors come from `m.pal()` by key; every theme in `data.Themes` must define the same keys.
@@ -60,4 +60,4 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 
 ## Tests
 
-`ui.New()` and all `store` functions touch the real `~/.fairtui`. Store tests redirect it with `useTempHome` (sets `HOME` to a temp dir); UI tests avoid it by constructing `Model{...}` directly.
+`ui.New()` and all `store` functions touch the real `~/.fairtui`. Store tests redirect it with `useTempHome` (sets `HOME` to a temp dir); UI tests avoid it by constructing `Model{...}` directly. Such a model has no `listDir`, so set it to a temp dir to test the user's own values.

@@ -27,31 +27,29 @@ type lookup struct {
 	own    string                    // describes typed text that can be picked; "" when only listed items can
 	sel    refdata.Item              // kept while a search hides it
 	search textinput.Model
+
+	builtIn []refdata.Item
+	note    string // shown in place of the key hint until the next key
 }
 
 func category(it refdata.Item) string { return it.Category }
 
 func newLookup(t refdata.Table, field string, value func(refdata.Item) string) *lookup {
-	t.Items = slices.Clip(t.Items) // so that offer copies the list
 	search := textinput.New()
 	search.Prompt = "search ▸ "
 	search.CharLimit = 40
-	return &lookup{table: t, field: field, value: value, sel: t.Items[0], search: search}
+	return &lookup{table: t, field: field, value: value, sel: t.Items[0], search: search, builtIn: t.Items}
 }
 
 // newFieldLookup is the list for a scenario field, starting on its value.
 func newFieldLookup(m Model, f scenField) *lookup {
-	current := m.getScenStr(f)
 	l := newLookup(refdata.AssetKinds, f.key, refdata.Item.Label)
 	if f.key == scenCommunity {
 		l = newLookup(refdata.ThreatCommunities, f.key, category)
 		l.own = "Use this as your own value"
-		l.offer(current)
-		for _, r := range m.records {
-			l.offer(r.Scenario.Threat.Community)
-		}
+		l.addOwn(m)
 	}
-	l.start(current)
+	l.start(m.getScenStr(f))
 	return l
 }
 
@@ -64,15 +62,6 @@ func (l *lookup) start(value string) {
 // find is the place of a category in the whole list, in any case, or -1.
 func (l *lookup) find(name string) int {
 	return slices.IndexFunc(l.table.Items, func(it refdata.Item) bool { return strings.EqualFold(it.Category, name) })
-}
-
-// offer lists the user's own values that are not in the list yet.
-func (l *lookup) offer(names ...string) {
-	for _, n := range names {
-		if strings.TrimSpace(n) != "" && l.find(n) < 0 {
-			l.table.Items = append(l.table.Items, refdata.Item{Type: "Your own", Category: n, Description: "Added by you"})
-		}
-	}
 }
 
 func (l *lookup) typed() string { return strings.TrimSpace(l.search.Value()) }
@@ -125,8 +114,13 @@ func (l *lookup) prevType() int {
 	return slices.IndexFunc(items, func(it refdata.Item) bool { return it.Type == items[i].Type })
 }
 
-func (l *lookup) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+func (l lookup) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	l.note = ""
+	m.popup = &l // a copy, because older Models still point at the original
 	row, k := slices.Index(l.items(), l.sel), msg.String()
+	if next, ok := l.ownKey(m, k); ok {
+		return next, nil
+	}
 	switch k { // the same with and without a search
 	case "up":
 		m.popup = l.at(row - 1)
@@ -144,6 +138,10 @@ func (l *lookup) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if row < 0 { // nothing matches the search
 			return m, nil
 		}
+		if l.find(l.sel.Category) < 0 {
+			m.popup = newOwnForm(m, l, &l, l.sel)
+			return m, nil
+		}
 		return m.pick(l.field, l.value(l.sel))
 	}
 	if l.search.Focused() {
@@ -159,10 +157,7 @@ func (l *lookup) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "right", "l":
 		m.popup = l.at(l.nextType())
 	case "/":
-		c := *l
-		cmd := c.search.Focus()
-		m.popup = &c
-		return m, cmd
+		return m, l.search.Focus()
 	case "backspace":
 		return m.pick(l.field, "")
 	case "esc":
@@ -210,6 +205,8 @@ func (l *lookup) view(m Model) string {
 	hint := "↑↓ row · ←→ type · " + find + " · bksp clear · enter pick · esc cancel"
 	if l.search.Focused() {
 		hint = "type part of a category · ↑↓ row · enter pick · esc show all"
+	} else if l.own != "" && l.isOwn(l.sel) {
+		hint = "enter pick · ctrl+e edit · ctrl+d delete · bksp clear · esc cancel"
 	}
 	return l.box(m, title, hint, items, func(refdata.Item) string { return "" })
 }
@@ -235,6 +232,10 @@ func (l *lookup) box(m Model, title, hint string, items []refdata.Item, mark fun
 		return cursor + cell(typ, typeW) + "  " + cell(cat, catW) + "  " + cell(desc, descW) + "  " + cell(ref, refW)
 	}
 
+	hintColor := pal["overlay"]
+	if l.note != "" {
+		hint, hintColor = l.note, pal["red"]
+	}
 	title = m.fgb(pal["mauve"], title)
 	if l.search.Focused() {
 		title = ansi.Truncate(title+"  "+l.search.View(), inner, "")
@@ -266,7 +267,7 @@ func (l *lookup) box(m Model, title, hint string, items []refdata.Item, mark fun
 		m.fg(pal["surface2"], strings.Repeat("─", inner)),
 		detail.Render(it.Description),
 		m.fg(pal["subtext"], clip(it.Reference, inner)),
-		m.fg(pal["overlay"], clip(hint, inner)))
+		m.fg(hintColor, clip(hint, inner)))
 	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).
 		BorderForeground(lipgloss.Color(pal["mauve"])).Padding(0, 1).
 		Render(lipgloss.JoinVertical(lipgloss.Left, lines...))

@@ -100,6 +100,7 @@ type Model struct {
 
 	// risk register (scenario store)
 	storeDir      string
+	listDir       string         // the user\'s own lookup lists; "" when there is no home folder
 	records       []store.Record // saved scenarios, newest-modified first
 	unreadable    []string       // store files that could not be read at startup
 	activeID      string         // ID of the scenario currently loaded; "" if none
@@ -147,6 +148,9 @@ func New() Model {
 		m.status = "store unavailable: " + err.Error()
 	} else {
 		m.storeDir = dir
+	}
+	if dir, err := store.ListDir(); err == nil {
+		m.listDir = dir
 	}
 
 	recs, unreadable, err := store.List()

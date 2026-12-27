@@ -13,6 +13,7 @@ import (
 func openControls(t *testing.T, controls string, others ...string) Model {
 	t.Helper()
 	m := scenarioModel("")
+	m.listDir = t.TempDir()
 	m.sel = slices.IndexFunc(m.scenarioFields(), func(f scenField) bool { return f.key == "threat.controls" })
 	m.scenario.Threat.Controls = controls
 	for _, o := range others {
@@ -37,9 +38,9 @@ func TestControls_Tags(t *testing.T) {
 		"adds to old text":             {old, []string{"siem", "enter"}, old + ", SIEM"},
 		"unticks a listed value":       {old, []string{"mfa", "enter"}, "DLP (partial), UEBA (alerting), RBAC"},
 		"swaps a note for the control": {old, []string{"dlp (partial)", "enter", "dlp", "enter"}, "UEBA (alerting), MFA, RBAC, DLP"},
-		"own value with a note":        {"MFA", []string{"EDR (Windows, Mac)", "enter"}, "MFA, EDR (Windows, Mac)"},
+		"own value with a note":        {"MFA", []string{"EDR (Windows, Mac)", "enter", "enter"}, "MFA, EDR (Windows, Mac)"},
 		"a note keeps its comma":       {"EDR (Windows, Mac), MFA", []string{"backspace"}, "EDR (Windows, Mac)"},
-		"comma cannot be typed":        {"", []string{"a, b", "enter"}, "a / b"},
+		"comma cannot be typed":        {"", []string{"a, b", "enter", "enter"}, "a / b"},
 		"only a comma":                 {"MFA", []string{",", "enter"}, "MFA"},
 		"bracket left open":            {"DLP (partial, MFA", []string{"backspace"}, "DLP (partial"},
 		"stray closing bracket":        {"a), b (c, d)", []string{"backspace"}, "a)"},

@@ -64,6 +64,15 @@ func splitTags(text, mark string) []string {
 	return tags
 }
 
+// oneTag is typed text as a single tag. A mark that would split it when it is read
+// back becomes a slash.
+func oneTag(field, text string) string {
+	if _, mark := savedText(&data.Scenario{}, field); mark != "" {
+		return strings.Join(splitTags(text, mark), " / ")
+	}
+	return strings.TrimSpace(text)
+}
+
 // tagPicker is the open tag box of a tag field: a list to tick, with a text box
 // that filters it and can add a tag that is not on it. Every change is saved at
 // once.
@@ -72,21 +81,12 @@ type tagPicker struct{ list lookup }
 // newTagPicker offers the field's reference list, then the user's own tags from
 // this and every other scenario.
 func newTagPicker(m Model, field string) *tagPicker {
-	table := refdata.Regulations
-	switch field {
-	case scenMotive:
-		table = refdata.Motives
-	case scenControls:
-		table = refdata.Controls
-	}
+	table, _ := fieldList(field)
 	l := newLookup(table, field, category)
 	l.own = "Add this as your own tag"
 	l.search.Prompt = "tag ▸ "
 	l.search.Focus()
-	l.offer(scenTags(m.scenario, field)...)
-	for _, r := range m.records {
-		l.offer(scenTags(r.Scenario, field)...)
-	}
+	l.addOwn(m)
 	return &tagPicker{list: *l}
 }
 
@@ -101,7 +101,11 @@ func tagIndex(tags []string, tag string) int {
 }
 
 func (p tagPicker) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	p.list.note = ""
 	m.popup = &p // a copy, because older Models still point at the original
+	if next, ok := p.list.ownKey(m, msg.String()); ok {
+		return next, nil
+	}
 	row, tags := slices.Index(p.list.items(), p.list.sel), scenTags(m.scenario, p.list.field)
 	switch msg.String() {
 	case "up":
@@ -117,12 +121,13 @@ func (p tagPicker) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		p.at(row + lookupPage)
 		return m, nil
 	case "enter":
-		tag := p.list.sel.Category
-		if text, mark := savedText(&m.scenario, p.list.field); text != nil {
-			tag = strings.Join(splitTags(tag, mark), " / ") // or it would be saved as two
-			if tag == "" {
-				return m, nil
-			}
+		tag := oneTag(p.list.field, p.list.sel.Category)
+		if tag == "" {
+			return m, nil
+		}
+		if p.list.find(tag) < 0 {
+			m.popup = newOwnForm(m, p.list, &p, refdata.Item{Category: tag})
+			return m, nil
 		}
 		if i := tagIndex(tags, tag); i >= 0 {
 			return p.set(m, slices.Delete(slices.Clone(tags), i, i+1), tag)
@@ -164,7 +169,6 @@ func (p *tagPicker) clear() {
 
 // set saves the tags and selects the one that changed.
 func (p tagPicker) set(m Model, tags []string, changed string) (tea.Model, tea.Cmd) {
-	p.list.table.Items = slices.Clip(p.list.table.Items)
 	p.list.offer(changed)
 	p.list.sel = p.list.table.Items[p.list.find(changed)]
 	p.list.search.Reset()
@@ -183,6 +187,8 @@ func (p tagPicker) view(m Model) string {
 	hint := "type to find or add · enter add/remove · bksp remove last · esc close"
 	if p.list.typed() != "" {
 		hint = "↑↓ row · enter add/remove · esc show all"
+	} else if p.list.isOwn(p.list.sel) {
+		hint = "enter add/remove · ctrl+e edit · ctrl+d delete · esc close"
 	}
 	return p.list.box(m, fmt.Sprintf("%s · %d %s", p.list.table.Title, len(tags), noun), hint, p.list.items(),
 		func(it refdata.Item) string {
