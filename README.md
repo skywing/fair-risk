@@ -91,8 +91,8 @@ On macOS or Linux, unpack the file and start the app in a terminal. For example,
 on a Mac with Apple Silicon:
 
 ```bash
-tar xzf fairtui-v1.0.0-macos-arm64.tar.gz
-./fairtui-v1.0.0-macos-arm64/fairtui
+tar xzf fairtui-*-macos-arm64.tar.gz
+./fairtui-*-macos-arm64/fairtui
 ```
 
 On Windows, unzip the file and run `fairtui.exe` in Windows Terminal.
