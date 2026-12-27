@@ -986,7 +986,7 @@ const (
 	scNarr                   // long free text (narrative)
 	scNum                    // integer with k/M shorthand (records)
 	scSelect                 // cycle a fixed option set (horizon)
-	scChips                  // tag list, ticked or typed (regulated, motive)
+	scChips                  // tag list, ticked or typed (regulated, motive, controls)
 	scToggle                 // [x]/[ ] readiness item
 	scDate                   // YYYY-MM-DD, picked from a calendar (reviewed)
 	scLookup                 // picked from a reference-data list (asset kind, threat community)
@@ -999,6 +999,7 @@ const (
 	scenCommunity = "threat.community"
 	scenRegulated = "asset.regulated"
 	scenMotive    = "threat.motive"
+	scenControls  = "threat.controls"
 )
 
 type scenField struct {
@@ -1024,7 +1025,7 @@ func (m Model) scenarioFields() []scenField {
 		{scenCommunity, "community", scLookup},
 		{scenMotive, "motive", scChips},
 		{"threat.access", "access", scText},
-		{"threat.controls", "controls", scText},
+		{scenControls, "controls", scChips},
 	}
 	for i := range m.scenario.Readiness {
 		fs = append(fs, scenField{
@@ -1065,7 +1066,7 @@ func (m Model) getScenStr(f scenField) string {
 		return sc.Threat.Motive
 	case "threat.access":
 		return sc.Threat.Access
-	case "threat.controls":
+	case scenControls:
 		return sc.Threat.Controls
 	}
 	return ""
@@ -1099,7 +1100,7 @@ func (m *Model) setScenStr(f scenField, val string) {
 		m.scenario.Threat.Motive = val
 	case "threat.access":
 		m.scenario.Threat.Access = val
-	case "threat.controls":
+	case scenControls:
 		m.scenario.Threat.Controls = val
 	}
 }

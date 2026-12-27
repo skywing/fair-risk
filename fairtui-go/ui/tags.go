@@ -11,29 +11,57 @@ import (
 	refdata "fairtui/reference-data"
 )
 
-// A scenario stores its motives as one text with this mark between them.
-const motiveMark = "·"
+// savedText is the text a scenario keeps a field's tags in and the mark between
+// them, or nil for the regulated field, which is saved as a list.
+func savedText(sc *data.Scenario, field string) (text *string, mark string) {
+	switch field {
+	case scenMotive:
+		return &sc.Threat.Motive, "·"
+	case scenControls:
+		return &sc.Threat.Controls, ","
+	}
+	return nil, ""
+}
 
 // scenTags are the tags in a tag field of a scenario.
 func scenTags(sc data.Scenario, field string) []string {
-	if field != scenMotive {
-		return sc.Asset.Regulated
+	if text, mark := savedText(&sc, field); text != nil {
+		return splitTags(*text, mark)
 	}
-	var tags []string
-	for _, t := range strings.Split(sc.Threat.Motive, motiveMark) {
-		if t = strings.TrimSpace(t); t != "" {
-			tags = append(tags, t)
-		}
-	}
-	return tags
+	return sc.Asset.Regulated
 }
 
 func (m *Model) setScenTags(field string, tags []string) {
-	if field == scenMotive {
-		m.scenario.Threat.Motive = strings.Join(tags, " "+motiveMark+" ")
-	} else {
+	switch text, mark := savedText(&m.scenario, field); {
+	case text == nil:
 		m.scenario.Asset.Regulated = tags
+	case mark == ",":
+		*text = strings.Join(tags, ", ")
+	default:
+		*text = strings.Join(tags, " "+mark+" ")
 	}
+}
+
+// splitTags cuts text at each mark, except inside brackets, so that
+// "EDR (Windows, Mac)" is one tag. Brackets that are left open do not count.
+func splitTags(text, mark string) []string {
+	parts := strings.Split(text, mark)
+	var tags []string
+	var open string // a tag whose bracket is not closed yet
+	for i, p := range parts {
+		if open != "" {
+			p = open + mark + p
+			open = ""
+		}
+		if strings.Count(p, "(") > strings.Count(p, ")") && strings.Contains(strings.Join(parts[i+1:], ""), ")") {
+			open = p
+			continue
+		}
+		if p = strings.TrimSpace(p); p != "" {
+			tags = append(tags, p)
+		}
+	}
+	return tags
 }
 
 // tagPicker is the open tag box of a tag field: a list to tick, with a text box
@@ -45,8 +73,11 @@ type tagPicker struct{ list lookup }
 // this and every other scenario.
 func newTagPicker(m Model, field string) *tagPicker {
 	table := refdata.Regulations
-	if field == scenMotive {
+	switch field {
+	case scenMotive:
 		table = refdata.Motives
+	case scenControls:
+		table = refdata.Controls
 	}
 	l := newLookup(table, field, category)
 	l.own = "Add this as your own tag"
@@ -87,8 +118,11 @@ func (p tagPicker) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "enter":
 		tag := p.list.sel.Category
-		if p.list.field == scenMotive {
-			tag = strings.ReplaceAll(tag, motiveMark, "/") // or it would be saved as two
+		if text, mark := savedText(&m.scenario, p.list.field); text != nil {
+			tag = strings.Join(splitTags(tag, mark), " / ") // or it would be saved as two
+			if tag == "" {
+				return m, nil
+			}
 		}
 		if i := tagIndex(tags, tag); i >= 0 {
 			return p.set(m, slices.Delete(slices.Clone(tags), i, i+1), tag)

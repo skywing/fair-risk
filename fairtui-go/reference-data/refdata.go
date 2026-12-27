@@ -48,6 +48,10 @@ var ThreatCommunities = mustLoad("threat-community.yaml")
 // alone.
 var Motives = mustLoad("motive.yaml")
 
+// Controls are the suggested tags for the controls in place. A tag is the
+// category alone.
+var Controls = mustLoad("control.yaml")
+
 // mustLoad panics on a bad file, which only a change to this folder can cause.
 func mustLoad(name string) Table {
 	b, err := files.ReadFile(name)

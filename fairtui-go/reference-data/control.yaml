@@ -1,0 +1,89 @@
+# Lookup values for the control tags on the Scenario tab.
+# The types are functions of NIST CSF 2.0. The controls are common industry terms;
+# their descriptions and the category each one is matched to are our own.
+# The app shows the items in this order; keep items of one type together.
+# The category is what a scenario stores, so it must not contain a comma, which
+# separates saved controls.
+title: Controls
+source: NIST Cybersecurity Framework 2.0, https://doi.org/10.6028/NIST.CSWP.29
+items:
+  - type: Protect
+    category: MFA
+    description: "Multi-factor authentication: a second proof of identity at sign-in"
+    reference: NIST CSF 2.0 PR.AA
+  - type: Protect
+    category: RBAC
+    description: "Role-based access control: people get only the access their role needs"
+    reference: NIST CSF 2.0 PR.AA
+  - type: Protect
+    category: Privileged access management
+    description: Administrator accounts are limited, approved and recorded
+    reference: NIST CSF 2.0 PR.AA
+  - type: Protect
+    category: Encryption
+    description: Data cannot be read without a key, in storage and in transit
+    reference: NIST CSF 2.0 PR.DS
+  - type: Protect
+    category: DLP
+    description: "Data loss prevention: finds or blocks sensitive data leaving"
+    reference: NIST CSF 2.0 PR.DS
+  - type: Protect
+    category: Network segmentation
+    description: Separate network zones, so an intruder cannot move freely
+    reference: NIST CSF 2.0 PR.IR
+  - type: Protect
+    category: Firewall
+    description: Blocks network traffic that is not allowed
+    reference: NIST CSF 2.0 PR.IR
+  - type: Protect
+    category: Email security
+    description: Filters phishing, malware and spoofed senders
+    reference: NIST CSF 2.0 PR.PS
+  - type: Protect
+    category: Patching
+    description: Known weaknesses are found and fixed on time
+    reference: NIST CSF 2.0 PR.PS
+  - type: Protect
+    category: Secure configuration
+    description: Systems are set up to a hardened standard
+    reference: NIST CSF 2.0 PR.PS
+  - type: Protect
+    category: Security training
+    description: People learn to spot and report threats
+    reference: NIST CSF 2.0 PR.AT
+  - type: Protect
+    category: Physical security
+    description: Locks, badges and guards for sites and equipment
+    reference: NIST CSF 2.0 PR.AA
+  - type: Detect
+    category: EDR
+    description: Endpoint detection and response on computers and servers
+    reference: NIST CSF 2.0 DE.CM
+  - type: Detect
+    category: SIEM
+    description: "Security information and event management: logs collected and checked together"
+    reference: NIST CSF 2.0 DE.AE
+  - type: Detect
+    category: UEBA
+    description: "User and entity behavior analytics: flags unusual activity"
+    reference: NIST CSF 2.0 DE.AE
+  - type: Detect
+    category: Intrusion detection
+    description: Watches network traffic for signs of an attack
+    reference: NIST CSF 2.0 DE.CM
+  - type: Respond
+    category: Incident response plan
+    description: Agreed and practiced steps for handling an incident
+    reference: NIST CSF 2.0 RS.MA
+  - type: Respond
+    category: Containment
+    description: Fast isolation of affected accounts and devices
+    reference: NIST CSF 2.0 RS.MI
+  - type: Recover
+    category: Tested backups
+    description: Copies of data that are proven to restore
+    reference: NIST CSF 2.0 RC.RP
+  - type: Recover
+    category: Disaster recovery plan
+    description: Agreed steps to bring systems back after an outage
+    reference: NIST CSF 2.0 RC.RP

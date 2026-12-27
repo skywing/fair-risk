@@ -532,7 +532,7 @@ func scenColor(pal map[string]string, key string) string {
 		return pal["yellow"]
 	case "threat.community":
 		return pal["maroon"]
-	case "threat.controls":
+	case scenControls:
 		return pal["green"]
 	}
 	return pal["text"]

@@ -26,7 +26,13 @@ func TestCategoryLists(t *testing.T) {
 	for name, tc := range map[string]struct {
 		table Table
 		want  int
-	}{"regulations": {Regulations, 30}, "threat communities": {ThreatCommunities, 13}, "motives": {Motives, 10}} {
+		mark  string
+	}{
+		"regulations":        {Regulations, 30, ""},
+		"threat communities": {ThreatCommunities, 13, ""},
+		"motives":            {Motives, 10, "·"},
+		"controls":           {Controls, 20, ","},
+	} {
 		seen, last, categories := map[string]bool{}, "", map[string]bool{}
 		for _, it := range tc.table.Items {
 			if it.Type != last && seen[it.Type] {
@@ -34,8 +40,8 @@ func TestCategoryLists(t *testing.T) {
 			}
 			seen[it.Type], last = true, it.Type
 			categories[strings.ToLower(it.Category)] = true
-			if strings.Contains(it.Category, "·") {
-				t.Errorf("%s: %q contains the mark that separates saved motives", name, it.Category)
+			if tc.mark != "" && strings.Contains(it.Category, tc.mark) {
+				t.Errorf("%s: %q contains the mark that separates saved tags", name, it.Category)
 			}
 		}
 		if n := len(tc.table.Items); n != tc.want || len(categories) != n {
