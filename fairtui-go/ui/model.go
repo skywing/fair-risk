@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/charmbracelet/bubbles/textarea"
 	"github.com/charmbracelet/bubbles/textinput"
 	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
@@ -92,11 +93,14 @@ type Model struct {
 	themeIdx   int
 	iterations int
 
-	sel      int  // selected field index on the inputs / scenario tab
-	editing  bool // a text/number field is being typed into
-	input    textinput.Model
-	vp       viewport.Model
-	showHelp bool
+	sel     int  // selected field index on the inputs / scenario tab
+	editing bool // a text/number field is being typed into
+	input   textinput.Model
+
+	narrative       textarea.Model // used in place of input for the narrative
+	narrativeScroll int            // where the tab was scrolled to before editing it
+	vp              viewport.Model
+	showHelp        bool
 
 	// risk register (scenario store)
 	storeDir      string
@@ -116,7 +120,7 @@ type Model struct {
 func newInput() textinput.Model {
 	ti := textinput.New()
 	ti.Prompt = "› "
-	ti.CharLimit = 0 // no limit — long fields (narrative, controls) must not truncate
+	ti.CharLimit = 0 // no limit — long fields must not truncate
 	return ti
 }
 
@@ -211,6 +215,7 @@ func (m Model) pal() map[string]string {
 // ── update ───────────────────────────────────────────────────────────────────
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	msg = namedKey(msg)
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
@@ -300,18 +305,18 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		switch k {
 		case "enter":
 			m.commitActiveEdit()
-			m.editing = false
-			m.input.Blur()
-			m.syncViewport()
+			m.stopEditing()
 			return m, m.persistCmd()
 		case "esc":
-			m.editing = false
-			m.input.Blur()
-			m.syncViewport()
+			m.stopEditing()
 			return m, nil
 		}
 		var cmd tea.Cmd
-		m.input, cmd = m.input.Update(msg)
+		if m.editingNarrative() {
+			m.narrative, cmd = m.narrative.Update(msg)
+		} else {
+			m.input, cmd = m.input.Update(msg)
+		}
 		m.syncViewport() // re-render so the typed text shows live in the cell
 		return m, cmd
 	}
@@ -444,7 +449,25 @@ func (m *Model) syncViewport() {
 	if !m.ready {
 		return
 	}
+	narrative := m.editingNarrative()
+	if narrative {
+		m.fitNarrative()
+	}
 	m.vp.SetContent(m.renderTab())
+	if narrative {
+		m.showNarrative()
+	}
+}
+
+// stopEditing closes the text input without saving it.
+func (m *Model) stopEditing() {
+	narrative := m.editingNarrative()
+	m.editing = false
+	m.input.Blur()
+	m.syncViewport()
+	if narrative {
+		m.vp.SetYOffset(m.narrativeScroll)
+	}
 }
 
 // ── register screen: state + actions ─────────────────────────────────────────
@@ -968,7 +991,7 @@ func clamp01(v float64) float64 {
 }
 
 // editWidth sizes the inline text editor's visible window to the scenario
-// panel, so a long value (e.g. the narrative) scrolls horizontally instead of
+// panel, so a long value scrolls horizontally instead of
 // wrapping or blowing out the layout.
 func editWidth(termW int) int {
 	w := termW/2 - 18
@@ -1139,7 +1162,11 @@ func (m *Model) commitActiveEdit() {
 					return
 				}
 			}
-			m.setScenStr(fields[m.sel], m.input.Value())
+			text := m.input.Value()
+			if fields[m.sel].kind == scNarr {
+				text = m.narrativeText()
+			}
+			m.setScenStr(fields[m.sel], text)
 		}
 		return
 	}
@@ -1209,7 +1236,12 @@ func (m Model) handleScenarioKey(k string) (tea.Model, tea.Cmd, bool) {
 		case scChips:
 			m.popup = newTagPicker(m, f.key)
 			return m, nil, true
-		default: // scText, scNum, scNarr
+		case scNarr:
+			m.startNarrative()
+			m.editing = true
+			m.syncViewport()
+			return m, nil, true
+		default: // scText, scNum
 			m.editing = true
 			m.input.Width = editWidth(m.width)
 			m.input.SetValue(m.getScenStr(f))

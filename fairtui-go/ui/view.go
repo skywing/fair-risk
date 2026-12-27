@@ -150,6 +150,7 @@ func (m Model) helpView() string {
 		{"ctrl+r", "run Monte Carlo simulation"}, {"ctrl+t", "cycle color theme"},
 		{"inputs: ctrl+e", "twice resets to examples · future: back to current"},
 		{"scenario: ↑↓", "select · enter edit or pick · ←→ horizon · space toggle"},
+		{"narrative", "shift+enter or ctrl+j new line · enter save"},
 		{"inputs: ↑↓", "select field · ←→ adjust · enter type"},
 		{"inputs: f", "current / future state · x twice removes future"},
 		{"?", "toggle this help"}, {"q / ctrl+c", "quit"},
@@ -371,13 +372,11 @@ func clip(s string, n int) string {
 
 // ── scenario (editable form) ─────────────────────────────────────────────────
 
-func (m Model) viewScenario() string {
-	pal := m.pal()
-	inner := m.colInner(2)
+// scenarioRows renders every field once, keyed by its key, with its global index
+// so the selection highlight and inline editor land on the right row.
+func (m Model) scenarioRows() map[string]string {
+	pal, inner := m.pal(), m.colInner(2)
 	fields := m.scenarioFields()
-
-	// Render every field once, keyed by its key, with its global index so the
-	// selection highlight and inline editor land on the right row.
 	r := make(map[string]string, len(fields))
 	for i, f := range fields {
 		labelW := 12
@@ -386,12 +385,13 @@ func (m Model) viewScenario() string {
 		}
 		r[f.key] = m.scenField(f, i, labelW, scenColor(pal, f.key), inner)
 	}
+	return r
+}
 
-	left := strings.Join([]string{
-		r["id"], r["name"], r["horizon"], r["owner"], r["reviewed"], "",
-		m.fgb(pal["subtext"], "narrative"), r["narrative"],
-	}, "\n")
-	leftPanel := m.gapRight(m.panel("◆ scenario", left, inner, pal["mauve"]))
+// scenarioRight is the right column: the asset, the threat and the readiness list.
+func (m Model) scenarioRight() string {
+	pal, inner := m.pal(), m.colInner(2)
+	fields, r := m.scenarioFields(), m.scenarioRows()
 
 	asset := strings.Join([]string{r["asset.name"], r["asset.kind"], r["asset.records"], r["asset.regulated"]}, "\n")
 	threat := strings.Join([]string{r["threat.community"], r["threat.motive"], r["threat.access"], r["threat.controls"]}, "\n")
@@ -414,11 +414,23 @@ func (m Model) viewScenario() string {
 	}
 	rlines = append(rlines, m.fg(pal["surface2"], strings.Repeat("─", 18)), status)
 
-	right := lipgloss.JoinVertical(lipgloss.Left,
+	return lipgloss.JoinVertical(lipgloss.Left,
 		m.panel("◇ asset", asset, inner, pal["teal"]),
 		m.panel("◈ threat community", threat, inner, pal["red"]),
 		m.panel("✓ readiness", strings.Join(rlines, "\n"), inner, pal["green"]),
 	)
+}
+
+func (m Model) viewScenario() string {
+	pal, inner := m.pal(), m.colInner(2)
+	r, right := m.scenarioRows(), m.scenarioRight()
+	left := strings.Join([]string{
+		r["id"], r["name"], r["horizon"], r["owner"], r["reviewed"], "",
+		m.narrativeLabel(inner), r["narrative"],
+	}, "\n")
+	// As tall as the right column: the border and the title take 3 lines.
+	left += strings.Repeat("\n", max(lipgloss.Height(right)-3-lipgloss.Height(left), 0))
+	leftPanel := m.gapRight(m.panel("◆ scenario", left, inner, pal["mauve"]))
 	body := lipgloss.JoinHorizontal(lipgloss.Top, leftPanel, right)
 	hint := m.fg(pal["overlay"], "↑↓ select · enter edit/pick · ←→ horizon · space tick · esc cancel · auto-saves")
 	return lipgloss.JoinVertical(lipgloss.Left, body, hint)
@@ -470,7 +482,7 @@ func (m Model) scenField(f scenField, idx, labelW int, valColor string, inner in
 
 	case scNarr:
 		if editingText {
-			return "[" + m.input.View() + "]"
+			return m.narrative.View()
 		}
 		w := inner - 2
 		if w < 8 {

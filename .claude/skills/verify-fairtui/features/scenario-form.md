@@ -10,6 +10,7 @@ The Scenario tab edits the scenario's description, asset, threat, and readiness 
 - `scenario-kind` picks the asset kind from the list in `reference-data/asset-kind.yaml`.
 - `scenario-kind-search` filters that list by category as the user types.
 - `scenario-community` picks one threat community from `reference-data/threat-community.yaml` or takes typed text.
+- `scenario-narrative` edits the narrative on several lines, in a box as tall as the right column.
 - `scenario-own-tag` opens a form for the type, description and reference of a new tag, and edits or deletes it later.
 - `scenario-controls` ticks control tags from `reference-data/control.yaml` and adds typed ones.
 - `scenario-motive` ticks motive tags from `reference-data/motive.yaml` and adds typed ones.
@@ -45,6 +46,7 @@ Preconditions: baseline.
 - **Control tags.** `$FV keys $RUN Down Down Down Down Enter`, `$FV wait $RUN "Controls · 4 tags"`, `$FV type $RUN "siem"`, `$FV keys $RUN Enter`, `$FV type $RUN "EDR (Windows, Mac)"`, `$FV keys $RUN Enter Enter`, `$FV waitstore $RUN insider-exfil-2026 '"controls": "DLP (partial), UEBA (alerting), MFA, RBAC, SIEM, EDR (Windows, Mac)"'`, `$FV wait $RUN "Controls · 6 tags"`, `$FV shot $RUN scenario-controls`.
 - **Details of your own tag.** The controls box is still open. `$FV type $RUN "Badge check"`, `$FV keys $RUN Enter`, `$FV type $RUN "Protect"`, `$FV keys $RUN Tab`, `$FV type $RUN "Staff show a badge at the door"`, `$FV keys $RUN Tab`, `$FV type $RUN "Policy 4.2"`, `$FV shot $RUN scenario-own-form`, `$FV keys $RUN Enter`, `$FV wait $RUN "Policy 4.2"`, `$FV shot $RUN scenario-own-tag`.
 - **Edit and delete your own tag.** `$FV keys $RUN C-e`, `$FV wait $RUN "Controls · edit"`, `$FV keys $RUN C-u`, `$FV type $RUN "Detect"`, `$FV keys $RUN Enter`, `$FV wait $RUN "✓ Detect"`, `$FV keys $RUN C-d`, `$FV wait $RUN "1 scenario uses it"`, `$FV keys $RUN Enter C-d`, `$FV wait $RUN "again to delete"`, `$FV keys $RUN C-d`, `$FV gone $RUN "Badge check"`, `$FV keys $RUN Escape Up Up Up Up`.
+- **Narrative on several lines.** `$FV keys $RUN Up Up Up Up Enter`, `$FV wait $RUN "shift+enter new line"`, `$FV type $RUN $'\e[27;2;13~'` (what a terminal sends for shift+enter; tmux cannot send it by name), `$FV type $RUN "Second line."`, `$FV keys $RUN C-j C-j`, `$FV type $RUN "After a blank line."`, `$FV shot $RUN scenario-narrative-edit`, `$FV keys $RUN Enter`, `$FV gone $RUN "shift+enter new line"`, `$FV wait $RUN "After a blank line."`, `$FV shot $RUN scenario-narrative`, `$FV keys $RUN Down Down Down Down`. The scenario box ends on the same row as the readiness box in both shots.
 - **Readiness.** `$FV keys $RUN Down Down Down Down Down Down Down Down Space`, `$FV wait $RUN "[x] independent review"`, `$FV wait $RUN "READY · proceed to inputs"`, `$FV shot $RUN scenario-after`, `$FV snapstore $RUN scenario-store`.
 
 ## Gotchas
