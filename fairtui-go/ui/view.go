@@ -676,15 +676,16 @@ func (m Model) viewSimulate() string {
 	if m.run != nil {
 		lc = append(lc, "", m.fgb(pal["subtext"], "converge (running mean)"), charts.Sparkline(m.run.Running, 48, pal["teal"]))
 	}
-	left := m.gapRight(m.panel("◆ run monte carlo", strings.Join(lc, "\n"), leftInner, pal["green"]))
+	config := strings.Join(lc, "\n")
+	left := m.panel("◆ run monte carlo", config, leftInner, pal["green"])
 
 	// right distribution
-	var right string
-	if m.run == nil {
-		right = m.panel("◇ annual loss distribution", m.fg(pal["overlay"], "press ctrl+R to run a simulation"), rightInner, pal["lavender"])
-	} else {
-		right = m.panel("◇ annual loss distribution", m.distributionView(rightInner), rightInner, pal["lavender"])
+	dist := m.fg(pal["overlay"], "press ctrl+R to run a simulation")
+	if m.run != nil {
+		dist = m.distributionView(rightInner)
 	}
+	right := m.panelOf(lipgloss.Height(left), "◇ annual loss distribution", dist, rightInner, pal["lavender"])
+	left = m.gapRight(m.panelOf(lipgloss.Height(right), "◆ run monte carlo", config, leftInner, pal["green"]))
 	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 }
 
