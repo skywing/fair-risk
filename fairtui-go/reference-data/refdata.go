@@ -40,6 +40,10 @@ var AssetKinds = mustLoad("asset-kind.yaml")
 // is the category alone.
 var Regulations = mustLoad("regulation.yaml")
 
+// ThreatCommunities are the suggested threat communities. A scenario stores the
+// category alone.
+var ThreatCommunities = mustLoad("threat-community.yaml")
+
 // mustLoad panics on a bad file, which only a change to this folder can cause.
 func mustLoad(name string) Table {
 	b, err := files.ReadFile(name)

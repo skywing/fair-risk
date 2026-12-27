@@ -128,7 +128,7 @@ reason and are left unchanged.
 | Tab | What it's for |
 | --- | --- |
 | **Register** | Landing screen — a searchable list of saved scenarios with their ALE. Create, rename, open, and delete scenarios here. |
-| **Scenario** | Asset, threat community, horizon, owner, review date, narrative, and a readiness checklist. Press `enter` on the review date for a calendar, from three years back to one year ahead, or on the asset kind for a list to pick from (`/` searches its categories). On the regulated tags, enter opens a list to tick; type to filter it or to add your own tag. |
+| **Scenario** | Asset, threat community, horizon, owner, review date, narrative, and a readiness checklist. Press `enter` on the review date for a calendar, from three years back to one year ahead, or on the asset kind or threat community for a list to pick from (`/` searches its categories; for the threat community you can also type your own). On the regulated tags, enter opens a list to tick; type to filter it or to add your own tag. |
 | **Inputs** | PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ. |
 | **Simulate** | Run the Monte Carlo; read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers. |
 | **Results** | Headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado. With a future state: ALE, VaR95 and P(any loss) for both states, the control's yearly cost, and the net benefit. |

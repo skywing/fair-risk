@@ -21,25 +21,31 @@ func TestAssetKinds(t *testing.T) {
 	}
 }
 
-func TestRegulations(t *testing.T) {
-	seen, last := map[string]bool{}, ""
-	tags := map[string]bool{}
+// Scenarios store only the category from these lists, so it must be unique.
+func TestCategoryLists(t *testing.T) {
+	for name, tc := range map[string]struct {
+		table Table
+		want  int
+	}{"regulations": {Regulations, 30}, "threat communities": {ThreatCommunities, 13}} {
+		seen, last, categories := map[string]bool{}, "", map[string]bool{}
+		for _, it := range tc.table.Items {
+			if it.Type != last && seen[it.Type] {
+				t.Errorf("%s: items of type %q are not together", name, it.Type)
+			}
+			seen[it.Type], last = true, it.Type
+			categories[strings.ToLower(it.Category)] = true
+		}
+		if n := len(tc.table.Items); n != tc.want || len(categories) != n {
+			t.Errorf("%s: %d items, %d different; want %d", name, n, len(categories), tc.want)
+		}
+	}
+}
+
+func TestRegulations_ReferencesAreLinks(t *testing.T) {
 	for _, it := range Regulations.Items {
-		if it.Type != last && seen[it.Type] {
-			t.Errorf("items of type %q are not together", it.Type)
-		}
-		seen[it.Type], last = true, it.Type
-		if k := strings.ToLower(it.Category); tags[k] {
-			t.Errorf("tag %q is listed twice; scenarios store only the category", it.Category)
-		} else {
-			tags[k] = true
-		}
 		if !strings.HasPrefix(it.Reference, "http") {
 			t.Errorf("%s: reference %q is not a link", it.Category, it.Reference)
 		}
-	}
-	if len(tags) != 30 {
-		t.Errorf("%d regulations; want 30", len(tags))
 	}
 }
 

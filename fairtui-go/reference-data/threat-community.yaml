@@ -1,0 +1,60 @@
+# Lookup values for the threat community on the Scenario tab.
+# Ten names follow the FAIR Institute's threat actor types; the other three are
+# additions. Descriptions are our own words.
+# The app shows the items in this order; keep items of one type together.
+# The category is what a scenario stores.
+title: Threat community
+source: FAIR Institute Cyber Risk Scenario Taxonomy, VERIS and NIST SP 800-30
+items:
+  - type: External
+    category: Cybercriminal
+    description: A person or group after money, for example through ransomware, phishing or fraud
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 7
+  - type: External
+    category: Nation-state actor
+    description: "A group working for a government: spying, disruption or theft"
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 8
+  - type: External
+    category: Hacktivist
+    description: Attacks to promote a political or social cause
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 9
+  - type: External
+    category: Cyber terrorist
+    description: Attacks meant to cause fear, disruption or physical harm
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 9
+  - type: External
+    category: Script kiddie
+    description: A low-skill attacker using ready-made tools, often for fun or attention
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 9
+  - type: External
+    category: Competitor
+    description: A rival company, or someone it hires, after trade secrets or an advantage
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 10
+  - type: External
+    category: Partner or supplier
+    description: A vendor or service provider, or someone misusing its access
+    reference: VERIS actor.partner
+  - type: Internal
+    category: Privileged insider
+    description: An employee or contractor with raised access who misuses it
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 8
+  - type: Internal
+    category: Non-privileged insider
+    description: An employee, contractor or vendor with ordinary access
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 8
+  - type: Internal
+    category: Disgruntled employee
+    description: An employee who sets out to harm the organization over a grievance
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 10
+  - type: Internal
+    category: Accidental user
+    description: Someone who causes a loss by mistake, whatever their access
+    reference: NIST SP 800-30 Rev. 1, Table D-2, accidental
+  - type: Either
+    category: AI agent
+    description: An AI system that attacks, or causes harm, partly or fully on its own
+    reference: FAIR Institute Cyber Risk Scenario Taxonomy (Feb 2025) p. 8
+  - type: Event
+    category: Natural or system failure
+    description: Fire, flood, power loss, or equipment or software failing; no attacker
+    reference: NIST SP 800-30 Rev. 1, Table D-2, structural and environmental

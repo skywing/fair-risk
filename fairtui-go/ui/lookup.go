@@ -22,31 +22,76 @@ const (
 // because older Models still point at the original.
 type lookup struct {
 	table  refdata.Table
-	field  string       // the scenario field it sets
-	sel    refdata.Item // kept while a search hides it
+	field  string                    // the scenario field it sets
+	value  func(refdata.Item) string // what the field stores for an item
+	own    string                    // describes typed text that can be picked; "" when only listed items can
+	sel    refdata.Item              // kept while a search hides it
 	search textinput.Model
 }
 
-// newLookup starts on the item that value was picked from, or on the first.
-func newLookup(t refdata.Table, field, value string) *lookup {
-	i := slices.IndexFunc(t.Items, func(it refdata.Item) bool { return it.Label() == value })
+func category(it refdata.Item) string { return it.Category }
+
+func newLookup(t refdata.Table, field string, value func(refdata.Item) string) *lookup {
+	t.Items = slices.Clip(t.Items) // so that offer copies the list
 	search := textinput.New()
 	search.Prompt = "search ▸ "
 	search.CharLimit = 40
-	return &lookup{table: t, field: field, sel: t.Items[max(0, i)], search: search}
+	return &lookup{table: t, field: field, value: value, sel: t.Items[0], search: search}
 }
 
-// items are the rows whose category contains the search text, in any case.
+// newFieldLookup is the list for a scenario field, starting on its value.
+func newFieldLookup(m Model, f scenField) *lookup {
+	current := m.getScenStr(f)
+	l := newLookup(refdata.AssetKinds, f.key, refdata.Item.Label)
+	if f.key == scenCommunity {
+		l = newLookup(refdata.ThreatCommunities, f.key, category)
+		l.own = "Use this as your own value"
+		l.offer(current)
+		for _, r := range m.records {
+			l.offer(r.Scenario.Threat.Community)
+		}
+	}
+	l.start(current)
+	return l
+}
+
+// start selects the item that value came from, or the first.
+func (l *lookup) start(value string) {
+	i := slices.IndexFunc(l.table.Items, func(it refdata.Item) bool { return strings.EqualFold(l.value(it), value) })
+	l.sel = l.table.Items[max(0, i)]
+}
+
+// find is the place of a category in the whole list, in any case, or -1.
+func (l *lookup) find(name string) int {
+	return slices.IndexFunc(l.table.Items, func(it refdata.Item) bool { return strings.EqualFold(it.Category, name) })
+}
+
+// offer lists the user's own values that are not in the list yet.
+func (l *lookup) offer(names ...string) {
+	for _, n := range names {
+		if strings.TrimSpace(n) != "" && l.find(n) < 0 {
+			l.table.Items = append(l.table.Items, refdata.Item{Type: "Your own", Category: n, Description: "Added by you"})
+		}
+	}
+}
+
+func (l *lookup) typed() string { return strings.TrimSpace(l.search.Value()) }
+
+// items are the rows whose category contains the search text, in any case, then
+// the text itself when it can be picked and is not listed.
 func (l *lookup) items() []refdata.Item {
-	q := strings.ToLower(strings.TrimSpace(l.search.Value()))
-	if q == "" {
+	text := l.typed()
+	if text == "" {
 		return l.table.Items
 	}
 	var out []refdata.Item
 	for _, it := range l.table.Items {
-		if strings.Contains(strings.ToLower(it.Category), q) {
+		if strings.Contains(strings.ToLower(it.Category), strings.ToLower(text)) {
 			out = append(out, it)
 		}
+	}
+	if l.own != "" && l.find(text) < 0 {
+		out = append(out, refdata.Item{Type: "New", Category: text, Description: l.own})
 	}
 	return out
 }
@@ -99,7 +144,7 @@ func (l *lookup) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if row < 0 { // nothing matches the search
 			return m, nil
 		}
-		return m.pick(l.field, l.sel.Label())
+		return m.pick(l.field, l.value(l.sel))
 	}
 	if l.search.Focused() {
 		return l.searchKey(m, msg)
@@ -131,23 +176,38 @@ func (l lookup) searchKey(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == "esc" {
 		l.search.Reset()
 		l.search.Blur()
+		l.keepListed(m)
 		m.popup = &l
 		return m, nil
 	}
-	before := l.search.Value()
+	before := l.typed()
 	var cmd tea.Cmd
 	l.search, cmd = l.search.Update(msg)
 	m.popup = &l
-	if q := l.search.Value(); q != before && strings.TrimSpace(q) != "" {
+	if text := l.typed(); text == "" {
+		l.keepListed(m)
+	} else if text != before {
 		m.popup = l.at(0)
 	}
 	return m, cmd
 }
 
+// keepListed goes back to the field's value when the selected row was text that
+// is no longer typed.
+func (l *lookup) keepListed(m Model) {
+	if !slices.Contains(l.table.Items, l.sel) {
+		l.start(m.getScenStr(scenField{key: l.field}))
+	}
+}
+
 func (l *lookup) view(m Model) string {
 	items := l.items()
 	title := fmt.Sprintf("%s · %d of %d", l.table.Title, slices.Index(items, l.sel)+1, len(items))
-	hint := "↑↓ row · ←→ type · / search · bksp clear · enter pick · esc cancel"
+	find := "/ search"
+	if l.own != "" {
+		find = "/ search or add"
+	}
+	hint := "↑↓ row · ←→ type · " + find + " · bksp clear · enter pick · esc cancel"
 	if l.search.Focused() {
 		hint = "type part of a category · ↑↓ row · enter pick · esc show all"
 	}

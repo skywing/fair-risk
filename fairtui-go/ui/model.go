@@ -17,7 +17,6 @@ import (
 
 	"fairtui/data"
 	"fairtui/engine"
-	refdata "fairtui/reference-data"
 	"fairtui/store"
 )
 
@@ -990,13 +989,14 @@ const (
 	scChips                  // tag list, ticked or typed (regulated)
 	scToggle                 // [x]/[ ] readiness item
 	scDate                   // YYYY-MM-DD, picked from a calendar (reviewed)
-	scLookup                 // picked from a reference-data list (asset kind)
+	scLookup                 // picked from a reference-data list (asset kind, threat community)
 )
 
 // Keys of the fields that are set by a popup.
 const (
 	scenReviewed  = "reviewed"
 	scenAssetKind = "asset.kind"
+	scenCommunity = "threat.community"
 )
 
 type scenField struct {
@@ -1019,7 +1019,7 @@ func (m Model) scenarioFields() []scenField {
 		{scenAssetKind, "kind", scLookup},
 		{"asset.records", "records", scNum},
 		{"asset.regulated", "regulated", scChips},
-		{"threat.community", "community", scText},
+		{scenCommunity, "community", scLookup},
 		{"threat.motive", "motive", scText},
 		{"threat.access", "access", scText},
 		{"threat.controls", "controls", scText},
@@ -1057,7 +1057,7 @@ func (m Model) getScenStr(f scenField) string {
 		return sc.Asset.Kind
 	case "asset.records":
 		return engine.CommaInt(sc.Asset.Records)
-	case "threat.community":
+	case scenCommunity:
 		return sc.Threat.Community
 	case "threat.motive":
 		return sc.Threat.Motive
@@ -1091,7 +1091,7 @@ func (m *Model) setScenStr(f scenField, val string) {
 		if n, ok := parseNum(val); ok {
 			m.scenario.Asset.Records = int(n)
 		}
-	case "threat.community":
+	case scenCommunity:
 		m.scenario.Threat.Community = val
 	case "threat.motive":
 		m.scenario.Threat.Motive = val
@@ -1197,7 +1197,7 @@ func (m Model) handleScenarioKey(k string) (tea.Model, tea.Cmd, bool) {
 			m.popup = newCalendar(m.scenario.Reviewed, time.Now())
 			return m, nil, true
 		case scLookup:
-			m.popup = newLookup(refdata.AssetKinds, f.key, m.getScenStr(f))
+			m.popup = newFieldLookup(m, f)
 			return m, nil, true
 		case scChips:
 			m.popup = newTagPicker(m)
