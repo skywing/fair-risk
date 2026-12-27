@@ -846,7 +846,7 @@ func (m Model) viewHeatmap() string {
 	inner := m.width - 4
 	hm := m.panel("◆ risk register · heatmap", charts.Heatmap(risks, inner-2, pal), inner, pal["red"])
 	reg := m.panel("◇ register table · sorted by ALE ↓",
-		charts.RegisterTable(risks, inner, pal)+"\n"+note, inner, pal["peach"])
+		charts.RegisterTable(risks, inner-2, pal)+"\n"+note, inner, pal["peach"])
 	return lipgloss.JoinVertical(lipgloss.Left, hm, reg)
 }
 

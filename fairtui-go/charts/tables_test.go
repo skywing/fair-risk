@@ -87,7 +87,7 @@ func TestRegisterTable_FitsWidth(t *testing.T) {
 	r := risk(strings.Repeat("long name ", 12), 2, 999e6)
 	r.Owner = strings.Repeat("owner ", 8)
 	for _, w := range []int{76, 96, 156} {
-		if got := lipgloss.Width(RegisterTable([]Risk{r}, w, data.Themes["mocha"].Colors)); got > w-2 {
+		if got := lipgloss.Width(RegisterTable([]Risk{r}, w, data.Themes["mocha"].Colors)); got > w {
 			t.Errorf("width %d: table is %d wide", w, got)
 		}
 	}
@@ -113,6 +113,29 @@ func TestHeatmap_FillsTheWidth(t *testing.T) {
 		}
 		if wide-narrow > 1 {
 			t.Errorf("width %d: the frequency columns are %d to %d wide", width, narrow, wide)
+		}
+	}
+}
+
+func TestRegisterTable_FillsTheWidth(t *testing.T) {
+	short := Risk{Name: "Short", Owner: "Kim", Inputs: data.DefaultInputs()}
+	long := Risk{Name: strings.Repeat("long name ", 9) + "end", Owner: "Head of Infrastructure", Inputs: data.DefaultInputs()}
+	huge := short
+	huge.Inputs.Primary.Max = 999.9e12
+	for name, risks := range map[string][]Risk{"short": {short}, "long": {short, long}, "huge": {huge}} {
+		for width := 74; width <= 240; width++ {
+			view := ansi.Strip(RegisterTable(risks, width, data.Themes["mocha"].Colors))
+			for _, l := range strings.Split(view, "\n") {
+				if got := lipgloss.Width(l); got != width {
+					t.Fatalf("%s, width %d: a line is %d wide:\n%s", name, width, got, view)
+				}
+			}
+			if lines := strings.Count(view, "\n") + 1; lines != len(risks)+4 {
+				t.Fatalf("%s, width %d: a row wraps:\n%s", name, width, view)
+			}
+			if width >= 200 && name == "long" && !(strings.Contains(view, "name end ") && strings.Contains(view, "Head of Infrastructure")) {
+				t.Fatalf("width %d: text is cut although there is room:\n%s", width, view)
+			}
 		}
 	}
 }

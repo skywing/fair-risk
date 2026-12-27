@@ -141,34 +141,33 @@ func Heatmap(risks []Risk, width int, pal map[string]string) string {
 	return t.Render() + "\n" + col(pal["subtext"], "risk: ") + legend + "\n" + col(pal["overlay"], bandKey)
 }
 
-// RegisterTable lists the risks by ALE, highest first. Min, most likely and max
-// are the loss per event, with secondary loss weighted by its probability.
+// RegisterTable lists the risks by ALE, highest first, in a table width columns
+// wide. Min, most likely and max are the loss per event, with secondary loss
+// weighted by its probability.
 func RegisterTable(risks []Risk, width int, pal map[string]string) string {
 	headers := []string{"#", "risk", "min", "most likely", "max", "ALE", "owner"}
-	const ownerW = 14
-	nameW := width - 60 // the number and money columns, padding and borders
-	showOwner := nameW >= ownerW+3+20
-	if showOwner {
-		nameW -= ownerW + 3
-	} else {
-		headers = headers[:6]
-	}
-	nameW = min(max(nameW, 12), 48)
-
 	var rows [][]string
 	for i, r := range byALE(risks) {
 		in := r.Inputs
-		row := []string{
-			strconv.Itoa(i + 1), ansi.Truncate(r.Name, nameW, "…"),
+		rows = append(rows, []string{
+			strconv.Itoa(i + 1), r.Name,
 			engine.FmtMoney(in.Primary.Min + in.PSE*in.Secondary.Min),
 			engine.FmtMoney(in.Primary.Mode + in.PSE*in.Secondary.Mode),
 			engine.FmtMoney(in.Primary.Max + in.PSE*in.Secondary.Max),
 			engine.FmtMoney(engine.ExactALE(in)),
+			r.Owner,
+		})
+	}
+	widths := registerWidths(headers, rows, width)
+	headers = headers[:len(widths)]
+	for i, row := range rows {
+		row = row[:len(widths)]
+		for _, c := range []int{1, 6} { // the risk and its owner
+			if c < len(row) {
+				row[c] = ansi.Truncate(row[c], widths[c]-2, "…")
+			}
 		}
-		if showOwner {
-			row = append(row, ansi.Truncate(r.Owner, ownerW, "…"))
-		}
-		rows = append(rows, row)
+		rows[i] = row
 	}
 	colColor := []string{
 		pal["mauve"], pal["text"], pal["green"], pal["blue"],
@@ -180,7 +179,7 @@ func RegisterTable(risks []Risk, width int, pal map[string]string) string {
 		Headers(headers...).
 		Rows(rows...).
 		StyleFunc(func(row, c int) lipgloss.Style {
-			st := lipgloss.NewStyle().Padding(0, 1)
+			st := lipgloss.NewStyle().Padding(0, 1).Width(widths[c])
 			if c >= 2 && c <= 5 {
 				st = st.Align(lipgloss.Right)
 			}
@@ -198,4 +197,45 @@ func RegisterTable(risks []Risk, width int, pal map[string]string) string {
 			return st
 		})
 	return t.Render()
+}
+
+// registerWidths fits the columns, with their padding, into width. The risk and
+// the owner get the room their text needs if there is enough, and what is left is
+// shared by all columns but the number. There is no owner column when the risk
+// would get too little.
+func registerWidths(headers []string, rows [][]string, width int) []int {
+	const risk, owner = 1, 6
+	const minRisk, minOwner = 20, 14
+	w := make([]int, len(headers))
+	for c, h := range headers {
+		w[c] = ansi.StringWidth(h) + 2
+		for _, row := range rows {
+			w[c] = max(w[c], ansi.StringWidth(row[c])+2)
+		}
+	}
+	free := func() int { // what the other columns and the border lines leave
+		n := width - len(w) - 1
+		for c, cw := range w {
+			if c != risk && c != owner {
+				n -= cw
+			}
+		}
+		return n
+	}
+	if free() < minRisk+minOwner+4 {
+		w = w[:owner]
+		w[risk] = max(min(w[risk], free()), 14)
+	} else {
+		w[owner] = min(w[owner], max(minOwner+2, free()-w[risk]))
+		w[risk] = min(w[risk], free()-w[owner])
+	}
+	extra := width - len(w) - 1
+	for _, cw := range w {
+		extra -= cw
+	}
+	for c := 1; extra > 0; c = c%(len(w)-1) + 1 {
+		w[c]++
+		extra--
+	}
+	return w
 }
