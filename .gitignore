@@ -37,8 +37,9 @@ go.work.sum
 *.local
 .claude/settings.local.json
 
-# ── Planning notes (kept local) ───────────────────────────────────────────────
+# ── Planning and review notes (kept local) ─────────────────────────────────────────────
 /docs/superpowers/
+/docs/asset/
 
 # ── Editor / IDE ───────────────────────────────────────────────────────────────
 .idea/
