@@ -4,7 +4,8 @@ A terminal application for **FAIR** (Factor Analysis of Information Risk)
 cyber-risk quantification. Define a loss scenario, calibrate your estimates,
 run a Monte Carlo simulation, and read the results as live Unicode charts —
 loss-exceedance curve, annual-loss histogram, sensitivity tornado, and a 4×4
-risk heat-map — entirely in your terminal.
+risk heat-map — entirely in your terminal. Then hand each stakeholder a brief
+written for their role.
 
 The current implementation is the **Go edition** in [`fairtui-go/`](fairtui-go),
 built with [Bubble Tea](https://github.com/charmbracelet/bubbletea),
@@ -26,6 +27,10 @@ All figures are made-up examples.
 
 ![Register tab listing five example scenarios](docs/screenshots/register.png)
 
+**Scenario.** The asset, the threat, the controls in place, and the story behind the numbers.
+
+![Scenario tab with asset, threat, narrative and readiness checklist](docs/screenshots/scenario.png)
+
 **Inputs.** Min, most likely and max estimates, here for a planned future state.
 
 ![Inputs tab showing a future state with a new control and its yearly cost](docs/screenshots/inputs.png)
@@ -37,6 +42,10 @@ All figures are made-up examples.
 **Heatmap.** All saved scenarios by frequency and impact.
 
 ![Heatmap tab with a frequency and impact grid and a table of scenarios](docs/screenshots/heatmap.png)
+
+**Communication.** A brief for each role, with the decision needed, options and your risk limit.
+
+![Communication tab showing the CEO brief beside the list of eight roles](docs/screenshots/communication.png)
 
 ---
 
@@ -54,13 +63,20 @@ This tool models a scenario as:
   Poisson loss-event count per year.
 - **Primary Loss** per event, plus a **Secondary Loss** that fires with
   probability `P(secondary)` (regulatory penalties, notification, reputation).
-- All four magnitudes are **PERT** (modified-Beta) distributions defined by a
+- All four factors are **PERT** (modified-Beta) distributions defined by a
   min / most-likely / max estimate and a concentration parameter λ.
 
 It then reports Annualized Loss Expectancy (ALE), Value-at-Risk (VaR95), the
-probability of any loss in the horizon, a percentile ladder, and a Spearman
-rank-correlation sensitivity tornado — and turns those numbers into
-audience-tailored briefings for executives and practitioners.
+probability of any loss in a year, a percentile ladder, and a Spearman
+rank-correlation sensitivity tornado.
+
+To weigh up a new control, add a planned **future state** with its own estimates
+and yearly cost. The app compares it with the current state and shows the net
+benefit.
+
+To act on the result, set a **risk limit**, the average yearly loss you accept,
+and record the decision needed. The app then writes a brief for each of eight
+roles, from the CEO to the control owner.
 
 ---
 
@@ -69,6 +85,8 @@ audience-tailored briefings for executives and practitioners.
 - **Go 1.26+** to build.
 - A modern terminal to run. iTerm2 with a Nerd Font renders the braille/block
   charts most crisply.
+- On Linux, copying a brief needs `wl-copy`, `xclip` or `xsel`. Saving one works
+  without them.
 
 ---
 
@@ -98,7 +116,7 @@ cd fairtui-go
 ### macOS: double-click to launch
 
 1. Open the `fairtui-go` folder in Finder.
-2. Double-click **`run.command`** (builds on first launch, then runs).
+2. Double-click **`run.command`** (builds the current code, then runs).
    - If macOS blocks it: right-click → **Open** → confirm.
    - If double-click does nothing: run `chmod +x run.command` once in Terminal.
 
@@ -123,18 +141,27 @@ The file name identifies the scenario, so a copied file is a separate one. Files
 with values the simulation cannot run are listed on the Register tab with the
 reason and are left unchanged.
 
+Everything you create stays in `~/.fairtui/` on your computer:
+
+| Path | Contents |
+| --- | --- |
+| `scenarios/` | your scenarios, one JSON file each |
+| `reference-data/` | your own values for the lookup lists |
+| `settings.yaml` | the risk limit for every scenario |
+| `briefings/` | the briefs you saved as Markdown |
+
 ### Tabs
 
 | Tab | What it's for |
 | --- | --- |
 | **Register** | Landing screen — a searchable list of saved scenarios with their ALE. Create, rename, open, and delete scenarios here. |
 | **Scenario** | Asset, threat community, horizon, owner, review date, narrative, and a readiness checklist. Press `enter` on the review date for a calendar, from three years back to one year ahead, or on the asset kind or threat community for a list to pick from (`/` searches its categories; for the threat community you can also type your own). On the regulated, motive and controls tags, enter opens a list to tick; type to filter it or to add your own tag. Your own values open a form for their type, description and reference; `ctrl+e` edits one and `ctrl+d` deletes it. They are kept in `~/.fairtui/reference-data/`. In the narrative, `shift+enter` starts a new line and `enter` saves; if your terminal sends the same key for both, use `ctrl+j`. |
-| **Inputs** | PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ. |
+| **Inputs** | PERT min/mode/max for TEF, Vulnerability, Primary & Secondary loss, plus `P(secondary)` and PERT concentration λ. Press `f` to plan a future state with a new control and its yearly cost. |
 | **Simulate** | Run the Monte Carlo; read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers. |
 | **Results** | Headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado. With a future state: ALE, VaR95 and P(any loss) for both states, the control's yearly cost, and the net benefit. |
 | **Heatmap** | Your saved scenarios on a 4×4 frequency × impact grid, plus a table with min / most-likely / max loss per event and ALE. Positions come from each scenario's current estimates. |
-| **Communication** | A brief for each of eight roles: CEO, CFO, COO, CIO, Director, Manager, Risk Analyst, and Control Owner. Each has the decision needed, the risk, key numbers, options, and confidence. Record the decision, its owner and due date, and your risk limit, then copy the brief or save it as Markdown in `~/.fairtui/briefings/`. |
-| **Export** | Markdown report, JSON payload, and a CSV sample of the loss draws. |
+| **Communication** | A brief for each of eight roles: CEO, CFO, COO, CIO, Director, Manager, Risk Analyst, and Control Owner. Each has the decision needed, the risk, key numbers, options, and confidence. Record the decision, its owner and due date, and a risk limit for this scenario or for every scenario, then copy the brief or save it as Markdown in `~/.fairtui/briefings/`. |
+| **Export** | A preview of the results as a Markdown report, a JSON payload, and a CSV sample of the loss draws. |
 
 ### Keys
 
@@ -148,6 +175,7 @@ reason and are left unchanged.
 | `f` | (Inputs tab) switch between the current state and a planned future state |
 | `x` | (Inputs tab, future state) remove the future state; press twice to confirm |
 | `↑` / `↓` | select a field (Inputs / Scenario tabs) or a role (Communication tab) · scroll elsewhere |
+| `pgup` / `pgdn` | scroll a page |
 | `←` / `→` | step the selected value / cycle a choice |
 | `enter` | edit / type an exact value · open a scenario (Register) |
 | `space` | toggle a readiness checkbox (Scenario tab) |
@@ -160,6 +188,12 @@ reason and are left unchanged.
 When typing a value on the **Inputs** tab you can use decimals or percentages
 for frequency/vulnerability (`0.55` or `55%`) and money shorthand for loss
 magnitudes (`280k`, `1.4M`).
+
+### Changing the wording of the briefs
+
+Each role's brief is a YAML file in `fairtui-go/content/roles/`, and the text they
+share is in `common.tmpl`. Edit a file to change its wording, or add a file to add
+a role. The files are built into the app, so build it again afterwards.
 
 ---
 
@@ -193,7 +227,7 @@ fair-tui/
     content/           role briefs + export builders
       roles/           the wording of each role's brief, one YAML file per role
     reference-data/    lookup lists in YAML, built into the binary
-    store/             JSON scenario persistence (~/.fairtui/scenarios)
+    store/             scenarios, own lookup values, settings and saved briefs (~/.fairtui)
     ui/                Bubble Tea model, update loop, and the tab views
     run.command        macOS double-click launcher
     build.sh           standalone-binary builder
