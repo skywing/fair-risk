@@ -80,9 +80,31 @@ roles, from the CEO to the control owner.
 
 ---
 
+## Download
+
+Get the file for your computer from the
+[latest release](https://github.com/skywing/fair-risk/releases/latest). There are
+files for macOS (Apple Silicon and Intel), Linux (AMD64 and ARM64) and Windows
+(AMD64). You don't need Go.
+
+On macOS or Linux, unpack the file and start the app in a terminal. For example,
+on a Mac with Apple Silicon:
+
+```bash
+tar xzf fairtui-v1.0.0-macos-arm64.tar.gz
+./fairtui-v1.0.0-macos-arm64/fairtui
+```
+
+On Windows, unzip the file and run `fairtui.exe` in Windows Terminal.
+
+The files are not signed, so macOS or Windows may block the first start. The
+release page explains how to allow it.
+
+---
+
 ## Requirements
 
-- **Go 1.26+** to build.
+- **Go 1.26+**, only to build the app yourself.
 - A modern terminal to run. iTerm2 with a Nerd Font renders the braille/block
   charts most crisply.
 - On Linux, copying a brief needs `wl-copy`, `xclip` or `xsel`. Saving one works
@@ -90,7 +112,7 @@ roles, from the CEO to the control owner.
 
 ---
 
-## Quick start
+## Run from source
 
 ```bash
 cd fairtui-go
@@ -216,6 +238,7 @@ make test-verbose    # go test -v ./...
 fair-tui/
   README.md            this file
   docs/screenshots/    images used above
+  LICENSE              MIT
   .gitignore
   fairtui-go/          the Go edition
     main.go            entry point (tea.NewProgram)
@@ -251,8 +274,9 @@ fmt.Println(engine.FmtMoney(res.Stats.Mean))
 
 ## License
 
-The asset kinds and motives in `fairtui-go/reference-data/asset-kind.yaml` and
-`motive.yaml` are adapted from [VERIS](https://github.com/vz-risk/veris) and are licensed
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+FAIR TUI is released under the [MIT License](LICENSE).
 
-This project is provided as-is for risk-quantification and educational use.
+The asset kinds and motives in `fairtui-go/reference-data/asset-kind.yaml` and
+`motive.yaml` are the exception. They are adapted from
+[VERIS](https://github.com/vz-risk/veris) and stay under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
