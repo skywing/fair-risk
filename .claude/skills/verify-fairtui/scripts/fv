@@ -16,6 +16,8 @@ fv screen  <run>                print the current screen
 fv shot    <run> <name>         save the screen as evidence (.txt plain, .ansi with colour)
 fv store   <run> [id]           list the scenario files, or print one
 fv waitstore <run> <id> <text> [secs]  block until <id>.json contains text (saves are async)
+fv waitfile <run> <path> <text> [secs]  the same for any file in the run's folder, such as
+                                home/.fairtui/settings.yaml or evidence/clipboard.txt; quote a * pattern
 fv snapstore <run> <name>       copy the scenario files into evidence
 fv exited  <run> [secs]         wait for the app to exit and print its exit status
 fv stop    <run>                end this run's app and tmux server; keep store and evidence
@@ -50,6 +52,11 @@ until_true() { # secs cmd...
 lacks() { ! has "$1"; }
 dead() { ! alive; }
 stored() { local s; s=$(cat "$store/$1.json" 2>/dev/null) || return 1; [[ $s == *"$2"* ]]; }
+
+holds() { # path text; the path may be a pattern, and one matching file is enough
+  local f s
+  for f in "$dir"/$1; do s=$(cat "$f" 2>/dev/null) && [[ $s == *"$2"* ]] && return 0; done; return 1
+}
 
 case $cmd in
 start)
@@ -90,6 +97,7 @@ shot)  n=${1:?name}; mkdir -p "$ev"; screen >"$ev/$n.txt"; t capture-pane -e -p 
        log "shot $n"; echo "$ev/$n.txt" ;;
 store) if [ $# -gt 0 ]; then cat "$store/$1.json"; else ls -1 "$store"; fi ;;
 waitstore) until_true "${3:-5}" stored "${1:?id}" "${2:?text}" || die "$1.json never contained: $2"; log "stored $1: $2" ;;
+waitfile) until_true "${3:-5}" holds "${1:?path}" "${2:?text}" || die "$1 never contained: $2"; log "file $1: $2" ;;
 snapstore) n=${1:?name}; mkdir -p "$ev/$n"; cp "$store"/*.json "$ev/$n/"; log "snapstore $n"; echo "$ev/$n" ;;
 exited) t has-session -t app 2>/dev/null || die "run '$run' has no session"
        until_true "${1:-5}" dead || die "app is still running"

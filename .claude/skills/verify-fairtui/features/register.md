@@ -28,7 +28,7 @@ Preconditions: baseline.
 - **Delete is guarded.** `$FV keys $RUN d`, `$FV wait $RUN "press d again to delete 'Vendor SaaS'"`, `$FV shot $RUN register-delete-armed`. Moving away disarms it: `$FV keys $RUN Down d`, `$FV wait $RUN "press d again to delete 'Insider data exfiltration'"`.
 - **Delete.** `$FV keys $RUN Up d d`, `$FV gone $RUN "Vendor SaaS"`, `$FV wait $RUN "1 scenarios"`. `$FV store $RUN` lists only `insider-exfil-2026.json`.
 - **Open.** `$FV keys $RUN Enter`, `$FV wait $RUN "[Insider data exfiltration]"`, `$FV shot $RUN register-open`.
-- **Damaged file.** Damage comes from outside the app, so write it by hand before `start`: put `{"name":"cut` in `test-1.json` in a fresh run's store. `$FV wait $RUN "could not read, left unchanged: test-1.json"`. Create a scenario named `test 1`; it is saved as `test-1-2.json` and `test-1.json` is unchanged.
+- **Damaged file.** Damage comes from outside the app, so write the file by hand while it is stopped. `$FV stop $RUN`, `printf '{"name":"cut' >"${FV_ROOT:-/tmp/fairtui-verify}/$RUN/home/.fairtui/scenarios/test-1.json"`, `$FV start $RUN`, `$FV wait $RUN "could not read, left unchanged: test-1.json"`, `$FV shot $RUN register-damaged`. A new scenario does not take its name: `$FV keys $RUN n`, `$FV type $RUN "test 1"`, `$FV keys $RUN Enter`, `$FV waitstore $RUN test-1-2 '"name": "test 1"'`, `$FV waitfile $RUN home/.fairtui/scenarios/test-1.json '{"name":"cut'`.
 
 ## Gotchas
 

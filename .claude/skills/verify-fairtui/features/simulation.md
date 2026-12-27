@@ -19,8 +19,8 @@ Preconditions: baseline. The launch run used 20,000 iterations.
 
 - **Before.** `$FV keys $RUN 4`, `$FV wait $RUN "iterations   20,000"`, `$FV shot $RUN sim-before`.
 - **Run.** `$FV keys $RUN 1 C-r`, `$FV wait $RUN "iterations   20,000" 20`. The app switches to Simulate itself.
-- **Charts.** `$FV wait $RUN "loss exceedance curve"`, `$FV wait $RUN "Loss Exceeded"`, `$FV shot $RUN sim-after`. Read the shot: histogram bars, a falling curve, and P50/Mean/P95 markers.
-- **Results.** `$FV keys $RUN 5`, `$FV wait $RUN "of 20,000"`, `$FV wait $RUN "Vulnerability"`, `$FV shot $RUN sim-results`. Percentiles increase from min to max, and all four factors are in the tornado.
+- **Charts.** `$FV wait $RUN "loss exceedance curve"`, `$FV wait $RUN "Loss Exceeded"`, `$FV shot $RUN sim-after`. Read the shot: histogram bars, a falling curve, and P10/P50/Mean/P95 markers.
+- **Results.** `$FV keys $RUN 5`, `$FV wait $RUN "of 20,000"`, `$FV wait $RUN "Vulnerability"`, `$FV shot $RUN sim-results`. Percentiles run from max at the top down to min, and all four factors are in the tornado.
 - **Saved.** `$FV waitstore $RUN insider-exfil-2026 '"n": 20000'`, `$FV snapstore $RUN sim-store`. The stored `mean` and `p95` match the footer `ALE=` and `VaR95=`.
 - **Register.** `$FV keys $RUN 1`, `$FV wait $RUN "saved ·"`, `$FV shot $RUN sim-register`. The ALE column equals the footer ALE.
 
