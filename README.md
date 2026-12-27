@@ -226,9 +226,22 @@ defaults, persistence store, UI logic, and content/export builders.
 
 ```bash
 cd fairtui-go
+make sample          # open 100 made-up scenarios (see below)
 make test            # go test ./...
 make test-verbose    # go test -v ./...
 ```
+
+### Sample data
+
+`make sample` opens the app with 100 made-up scenarios for a bank with cards,
+wealth, trading and insurance. They cover fraud, cyber attacks, outages, data
+leaks, insiders, suppliers, AI, models and physical events, and 54 of them have
+a planned control to compare. The figures are invented for practice and are not
+industry benchmarks.
+
+The sample is kept in `fairtui-go/sample-data/home/`, apart from your own
+scenarios. Delete that folder to start again. The scenarios come from
+`fairtui-go/sample-data/financial.txt`.
 
 ---
 
@@ -250,6 +263,7 @@ fair-tui/
     content/           role briefs + export builders
       roles/           the wording of each role's brief, one YAML file per role
     reference-data/    lookup lists in YAML, built into the binary
+    sample-data/       100 made-up scenarios and the program that writes them
     store/             scenarios, own lookup values, settings and saved briefs (~/.fairtui)
     ui/                Bubble Tea model, update loop, and the tab views
     run.command        macOS double-click launcher

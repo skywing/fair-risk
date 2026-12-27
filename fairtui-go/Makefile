@@ -1,9 +1,18 @@
 BINARY := fairtui
 
-.PHONY: run build clean tidy install test test-verbose
+SAMPLE := sample-data/home
+
+.PHONY: run sample build clean tidy install test test-verbose
 
 run:
 	go run .
+
+# Open 100 made-up scenarios, kept apart from your own. Delete $(SAMPLE) to start again.
+sample: build | $(SAMPLE)
+	HOME="$(CURDIR)/$(SAMPLE)" ./$(BINARY)
+
+$(SAMPLE):
+	go run ./sample-data $(SAMPLE)
 
 build:
 	go build -o $(BINARY) .

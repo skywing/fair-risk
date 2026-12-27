@@ -37,6 +37,9 @@ go.work.sum
 *.local
 .claude/settings.local.json
 
+# ── Generated sample register ─────────────────────────────────────────────────
+/fairtui-go/sample-data/home/
+
 # ── Planning and review notes (kept local) ─────────────────────────────────────────────
 /docs/superpowers/
 /docs/asset/

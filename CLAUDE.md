@@ -30,6 +30,7 @@ Packages depend in one direction: `data` ← `engine` ← `store`, `charts`, `co
 - `charts` (uses Lip Gloss) and `content` (briefings, export text) return strings.
 - `content/roles`: the wording of the role briefs, one YAML file per role, in file name order. Values are `text/template` texts over the `facts` struct in `content/briefs.go`; shared wording is in `common.tmpl`. To add a role, add a file and its ID in `TestRoles`. A bad template stops the app at launch.
 - `reference-data`: lookup lists, one YAML file each, embedded in the binary. To add one, add the file and a `mustLoad` line in `refdata.go`; a bad file stops the app at launch, and the tests catch it.
+- `sample-data`: a separate program that turns `financial.txt` (format in its header) into records through `store`. `make sample` runs it once and opens the app with `HOME` set to `sample-data/home/`, which is git-ignored.
 - `ui`: `model.go` has all state and key handling; `view.go` has all rendering.
 
 ### UI flow
