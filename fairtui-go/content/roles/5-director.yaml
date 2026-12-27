@@ -1,0 +1,22 @@
+name: Director · Sec / Risk / IT
+short: Director
+audience: One level down · Directors / VPs
+glyph: "▸"
+accent: mauve
+focus: accountability · roadmap · quarterly delivery
+ask: Own the reduction plan for this scenario and agree its date.
+risk: >-
+  "{{.Name}}" costs an average of {{.ALE}} a year. {{template "limit" .}}
+numbers:
+  - {label: Average yearly loss, value: "{{if .Compared}}{{.PlanNow}} → {{.PlanAfter}} with the plan{{else}}{{.ALE}}{{end}}"}
+  - {label: With lower Vulnerability, value: "{{if not .Planned}}{{.TargetALE}}{{end}}"}
+options:
+  - '{{template "change nothing" .}}'
+  - '{{if .Planned}}{{template "plan" .}}{{end}}'
+  - >-
+    {{if .Planned}}{{else if .TargetALE}}Lower the most likely Vulnerability from {{.Vuln}} to {{.TargetVuln}}: that
+    would cut the average yearly loss by about {{.TargetCut}}, to {{.TargetALE}}.
+    {{else}}The most likely Vulnerability is already at the bottom of its estimated range, so estimate the range again
+    before setting a target.{{end}}
+confidence: >-
+  {{template "basis" .}} Review metrics monthly with Risk, and run this model again each quarter with fresh estimates.

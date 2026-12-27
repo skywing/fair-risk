@@ -8,23 +8,27 @@ import (
 	"fairtui/engine"
 )
 
-func cardsText(cards []Card) string {
+func briefs(sc data.Scenario, run *engine.RunResult, in data.Inputs, plan *Plan) []Brief {
+	return Briefs(BriefInput{Scenario: sc, Inputs: in, Run: run, Plan: plan})
+}
+
+func briefsText(bs []Brief) string {
 	var b strings.Builder
-	for _, c := range cards {
-		b.WriteString(c.MetricLabel + " " + c.MetricValue + " " + c.Statement + "\n")
+	for _, x := range bs {
+		b.WriteString(x.Markdown() + "\n")
 	}
 	return b.String()
 }
 
-func card(t *testing.T, cards []Card, role string) Card {
+func brief(t *testing.T, bs []Brief, id string) string {
 	t.Helper()
-	for _, c := range cards {
-		if strings.HasPrefix(c.Role, role) {
-			return c
+	for _, b := range bs {
+		if b.Role.ID == id {
+			return b.Markdown()
 		}
 	}
-	t.Fatalf("no %s card", role)
-	return Card{}
+	t.Fatalf("no %s brief", id)
+	return ""
 }
 
 // mostlyZeroRun is 8 loss-free years and 2 years with losses.
@@ -53,47 +57,47 @@ func TestMarkdown_ExampleEstimatesAreLabelled(t *testing.T) {
 	}
 }
 
-func TestCards_FiguresAreAnnualWhateverTheHorizon(t *testing.T) {
+func TestBriefs_FiguresAreAnnualWhateverTheHorizon(t *testing.T) {
 	sc := data.DefaultScenario()
-	a := cardsText(Cards(sc, mostlyZeroRun(), data.DefaultInputs(), nil))
+	a := briefsText(briefs(sc, mostlyZeroRun(), data.DefaultInputs(), nil))
 	sc.Horizon = "36 months"
-	if b := cardsText(Cards(sc, mostlyZeroRun(), data.DefaultInputs(), nil)); a != b {
+	if b := briefsText(briefs(sc, mostlyZeroRun(), data.DefaultInputs(), nil)); a != b {
 		t.Error("briefings attach one-year figures to the selected horizon")
 	}
 }
 
 func TestCOO_ReportsLossYears(t *testing.T) {
-	c := card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), nil), "COO")
-	if strings.Contains(c.Statement, "$0") || !strings.Contains(c.Statement, "$3.00M") {
-		t.Errorf("COO statement should use loss-year figures: %s", c.Statement)
+	c := brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), nil), "coo")
+	if strings.Contains(c, "$0") || !strings.Contains(c, "$3.00M") {
+		t.Errorf("COO statement should use loss-year figures: %s", c)
 	}
 }
 
 func TestCOO_NoLossYears(t *testing.T) {
 	run := &engine.RunResult{Losses: []float64{0, 0}, Stats: engine.Stats{N: 2, Zeros: 2}}
-	c := card(t, Cards(data.DefaultScenario(), run, data.DefaultInputs(), nil), "COO")
-	if !strings.Contains(c.Statement, "No simulated year had a loss") {
-		t.Errorf("COO statement = %s", c.Statement)
+	c := brief(t, briefs(data.DefaultScenario(), run, data.DefaultInputs(), nil), "coo")
+	if !strings.Contains(c, "No simulated year had a loss") {
+		t.Errorf("COO statement = %s", c)
 	}
 }
 
 func TestDirector_TargetIsCalculated(t *testing.T) {
 	in := data.DefaultInputs() // mean Vuln falls from 0.5583 to 0.4250
-	c := card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), in, nil), "Director")
-	if strings.Contains(c.Statement, "50%") || !strings.Contains(c.Statement, "24%") || !strings.Contains(c.MetricValue, "$304.5k") {
-		t.Errorf("Director card = %q %q", c.MetricValue, c.Statement)
+	c := brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), in, nil), "director")
+	if strings.Contains(c, "50%") || !strings.Contains(c, "24%") || !strings.Contains(c, "$304.5k") {
+		t.Errorf("Director brief = %s", c)
 	}
 	in.Vuln.Mode = in.Vuln.Min // no room left inside the estimated range
-	c = card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), in, nil), "Director")
-	if strings.Contains(c.MetricValue, "→") {
-		t.Errorf("Director card offers an impossible target: %q %q", c.MetricValue, c.Statement)
+	c = brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), in, nil), "director")
+	if strings.Contains(c, "With lower Vulnerability") {
+		t.Errorf("Director brief offers an impossible target: %s", c)
 	}
 }
 
-func TestCards_UseTheScenariosOwnControls(t *testing.T) {
+func TestBriefs_UseTheScenariosOwnControls(t *testing.T) {
 	sc := data.DefaultScenario()
 	sc.Threat.Controls = "offline backups, EDR"
-	text := cardsText(Cards(sc, mostlyZeroRun(), data.DefaultInputs(), nil))
+	text := briefsText(briefs(sc, mostlyZeroRun(), data.DefaultInputs(), nil))
 	for _, s := range []string{"DLP", "UEBA", "privileged"} {
 		if strings.Contains(text, s) {
 			t.Errorf("briefings mention %q, which is not in the scenario", s)
@@ -104,8 +108,8 @@ func TestCards_UseTheScenariosOwnControls(t *testing.T) {
 	}
 }
 
-func TestCards_BlankScenarioLeavesNoHoles(t *testing.T) {
-	text := cardsText(Cards(data.Scenario{Name: "X"}, nil, data.DefaultInputs(), nil))
+func TestBriefs_BlankScenarioLeavesNoHoles(t *testing.T) {
+	text := briefsText(briefs(data.Scenario{Name: "X"}, mostlyZeroRun(), data.DefaultInputs(), nil))
 	for _, s := range []string{"against .", "under )", "on .", "controls: ."} {
 		if strings.Contains(text, s) {
 			t.Errorf("blank field leaves a hole: %q in\n%s", s, text)
@@ -114,36 +118,35 @@ func TestCards_BlankScenarioLeavesNoHoles(t *testing.T) {
 }
 
 func TestCFO_LeavesReserveAndDisclosureToFinance(t *testing.T) {
-	c := card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), nil), "CFO")
-	text := c.MetricLabel + " " + c.Statement
+	c := brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), nil), "cfo")
 	for _, s := range []string{"Reserve at least", "reserve floor", "as the threshold"} {
-		if strings.Contains(text, s) {
-			t.Errorf("CFO card sets policy: %q in %s", s, text)
+		if strings.Contains(c, s) {
+			t.Errorf("CFO card sets policy: %q in %s", s, c)
 		}
 	}
 }
 
 func TestCFO_SecondaryShareIsCalculated(t *testing.T) {
 	in := data.DefaultInputs() // 0.65 x $1.858M secondary against $430k primary
-	c := card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), in, nil), "CFO")
-	if !strings.Contains(c.Statement, "74%") {
-		t.Errorf("CFO statement lacks the secondary share: %s", c.Statement)
+	c := brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), in, nil), "cfo")
+	if !strings.Contains(c, "74%") {
+		t.Errorf("CFO statement lacks the secondary share: %s", c)
 	}
 	in.PSE = 0
-	c = card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), in, nil), "CFO")
-	if !strings.Contains(c.Statement, "about 0%") {
-		t.Errorf("CFO statement ignores P(secondary)=0: %s", c.Statement)
+	c = brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), in, nil), "cfo")
+	if !strings.Contains(c, "about 0%") {
+		t.Errorf("CFO statement ignores P(secondary)=0: %s", c)
 	}
 }
 
 func TestAnalyst_DescribesTheModelAsBuilt(t *testing.T) {
-	c := card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), nil), "Risk Analyst · FAIR")
+	c := brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), nil), "risk-analyst")
 	for _, s := range []string{"(90% CI)", "PoA", "TCap", "2×"} {
-		if strings.Contains(c.Statement, s) {
+		if strings.Contains(c, s) {
 			t.Errorf("analyst card refers to %q, which the app does not provide", s)
 		}
 	}
-	if !strings.Contains(c.Statement, "absolute limits") {
-		t.Errorf("analyst card does not say how min and max are used: %s", c.Statement)
+	if !strings.Contains(c, "absolute limits") {
+		t.Errorf("analyst card does not say how min and max are used: %s", c)
 	}
 }

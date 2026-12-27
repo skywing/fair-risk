@@ -75,7 +75,8 @@ type Model struct {
 
 	armed   string // key that must be pressed again to confirm; any other key cancels
 	armedID string // the scenario that key acts on
-	notice  string // feedback in the footer until the next key
+	notice  string // a problem, in the footer until the next key
+	done    string // a success, shown the same way
 
 	popup popup // the open picker; nil when none is
 
@@ -104,7 +105,12 @@ type Model struct {
 
 	// risk register (scenario store)
 	storeDir      string
-	listDir       string         // the user\'s own lookup lists; "" when there is no home folder
+	homeDir       string // the app's own folder; "" when there is no home folder
+	settings      store.Settings
+	settingsErr   error          // why the settings could not be read
+	role          int            // the role shown on the Communication tab
+	allRoles      bool           // it shows every role instead
+	listDir       string         // the user's own lookup lists; "" when there is no home folder
 	records       []store.Record // saved scenarios, newest-modified first
 	unreadable    []string       // store files that could not be read at startup
 	activeID      string         // ID of the scenario currently loaded; "" if none
@@ -156,6 +162,10 @@ func New() Model {
 	if dir, err := store.ListDir(); err == nil {
 		m.listDir = dir
 	}
+	if dir, err := store.HomeDir(); err == nil {
+		m.homeDir = dir
+	}
+	m.loadSettings()
 
 	recs, unreadable, err := store.List()
 	if err != nil {
@@ -270,6 +280,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.syncViewport()
 		return m, cmd
 
+	case copiedMsg:
+		m.copied(msg)
+		return m, nil
+
 	case tea.KeyMsg:
 		return m.handleKey(msg)
 	}
@@ -284,7 +298,7 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if k == "ctrl+c" {
 		return m, tea.Quit
 	}
-	m.notice = ""
+	m.notice, m.done = "", ""
 	if m.armed != "" && k != m.armed {
 		m.armed = ""
 		m.syncViewport()
@@ -429,6 +443,14 @@ func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.syncViewport()
 			return m, nil
 		}
+	case tabComms:
+		if mm, cmd, handled := m.handleBriefKey(k); handled {
+			return mm, cmd
+		}
+	}
+
+	switch m.tab {
+	case tabRegister, tabScenario, tabInputs:
 	default: // other tabs: scroll
 		switch k {
 		case "up", "k":

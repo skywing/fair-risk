@@ -1,0 +1,20 @@
+name: COO
+audience: C-Suite · Operational
+glyph: "⚙"
+accent: teal
+focus: service continuity · response capacity · customer trust
+ask: Confirm that the response plan is ready for this scenario.
+risk: >-
+  {{if .TypicalLossYear}}The chance of at least one loss event from "{{.Name}}" in any given year is {{.PAny}}.
+  A typical year with a loss costs {{.TypicalLossYear}} in total, and 1 in 10 of those years costs
+  {{.SevereLossYear}} or more.
+  {{else}}No simulated year had a loss from "{{.Name}}".{{end}}
+numbers:
+  - {label: Chance of a loss in a year, value: "{{.PAny}}"}
+  - {label: Typical loss year, value: "{{.TypicalLossYear}}"}
+  - {label: 1 in 10 loss years, value: "{{if .SevereLossYear}}{{.SevereLossYear}} or more{{end}}"}
+options:
+  - '{{template "change nothing" .}}'
+  - Rehearse this scenario this quarter, with the incident runbooks, message templates and notification steps.
+  - '{{template "plan" .}}'
+confidence: '{{template "basis" .}}'

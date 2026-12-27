@@ -39,3 +39,11 @@ func (f FutureState) Validate() error {
 	}
 	return f.Inputs.Validate()
 }
+
+// ValidLimit reports whether v can be used as a risk limit; 0 is not set.
+func ValidLimit(v float64) error {
+	if !(0 <= v && v <= MaxNumber) {
+		return fmt.Errorf("risk limit must be from 0 to %g", MaxNumber)
+	}
+	return nil
+}

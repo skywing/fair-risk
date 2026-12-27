@@ -291,9 +291,9 @@ func TestResults_ExplainsExactAndSimulated(t *testing.T) {
 
 func TestStalePlan_ShownInExportsAndBriefing(t *testing.T) {
 	m := press(at(ran(plannedModel(0)), 0), "right")
-	m.width = 400 // wide enough that the notice is not wrapped
+	m.width = 400 // wide enough that nothing is wrapped
 	assertView(t, m.viewExport(), "## current vs future", content.StaleNotice)
-	assertView(t, m.viewComms(), content.StaleNotice)
+	assertView(t, m.viewComms(), "its effect is not known yet")
 }
 
 func TestHelp_SaysWhatResetDoesToAPlan(t *testing.T) {

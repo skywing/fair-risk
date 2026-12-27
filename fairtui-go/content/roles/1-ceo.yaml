@@ -1,0 +1,18 @@
+name: CEO
+audience: C-Suite · Strategic
+glyph: "◆"
+accent: peach
+focus: business impact · brand · enterprise risk posture
+ask: Decide whether to accept, reduce or transfer this risk.
+risk: >-
+  We expect an average loss of {{.ALE}} a year from "{{.Name}}", and {{template "bad year" .}}.
+  {{template "limit" .}}
+numbers:
+  - {label: Average yearly loss, value: "{{.ALE}}"}
+  - {label: Risk limit, value: "{{or .Limit `not set`}}"}
+  - {label: 1-in-20-year loss, value: "{{.P95}}"}
+options:
+  - '{{template "change nothing" .}}'
+  - '{{template "plan" .}}'
+  - "{{if .HasBadYear}}Transfer: ask Finance whether insurance would cover a {{.P95}} year.{{end}}"
+confidence: '{{template "basis" .}}'

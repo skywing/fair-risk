@@ -48,49 +48,6 @@ func TestFoundation_WithRun(t *testing.T) {
 	}
 }
 
-// ── Cards ─────────────────────────────────────────────────────────────────────
-
-func TestCards_Count(t *testing.T) {
-	sc := data.DefaultScenario()
-	in := data.DefaultInputs()
-	cards := Cards(sc, nil, in, nil)
-	if len(cards) != 8 {
-		t.Errorf("Cards returned %d; want 8", len(cards))
-	}
-}
-
-func TestCards_NoRun(t *testing.T) {
-	sc := data.DefaultScenario()
-	in := data.DefaultInputs()
-	cards := Cards(sc, nil, in, nil)
-	for _, c := range cards {
-		if c.Audience == "" {
-			t.Error("card has empty Audience")
-		}
-		if c.Statement == "" {
-			t.Error("card has empty Statement")
-		}
-		if c.MetricValue == "" {
-			t.Error("card has empty MetricValue")
-		}
-	}
-}
-
-func TestCards_WithRun(t *testing.T) {
-	sc := data.DefaultScenario()
-	in := data.DefaultInputs()
-	run := makeRun(10_000)
-	cards := Cards(sc, run, in, nil)
-	if len(cards) != 8 {
-		t.Errorf("Cards with run returned %d; want 8", len(cards))
-	}
-	// CFO card metric value should contain the P95 figure (not a dash).
-	cfo := cards[1]
-	if strings.Contains(cfo.MetricValue, "—") {
-		t.Errorf("CFO MetricValue contains '—' when run is set: %q", cfo.MetricValue)
-	}
-}
-
 // ── ExportMarkdown ────────────────────────────────────────────────────────────
 
 func TestExportMarkdown_NoRun(t *testing.T) {

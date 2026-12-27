@@ -1,0 +1,27 @@
+name: CFO
+audience: C-Suite · Financial
+glyph: "$"
+accent: yellow
+focus: capital reserve · insurance · loss disclosure
+ask: >-
+  {{if .Compared}}Decide whether to fund the planned control ({{.Control}}) at {{.PlanCost}} a year, and check
+  reserves and insurance against these figures.
+  {{else}}Check reserves and insurance against these figures.{{end}}
+risk: >-
+  Plan for an average loss of {{.ALE}} a year from "{{.Name}}".
+  {{if .HasTenYear}}1 year in 10 reaches {{.P90}} or more, and 1 year in 20 reaches {{.P95}} or more. Compare those
+  two figures with the cyber policy's retention and limits.
+  {{else if .HasBadYear}}At most 1 year in 10 has any loss, and 1 year in 20 reaches {{.P95}} or more. Compare that
+  figure with the cyber policy's retention and limits.
+  {{else}}At most 1 year in 20 has any loss.{{end}}
+  Secondary loss makes up about {{.SecondaryShare}} of the average cost of an event.
+  {{template "limit" .}}
+numbers:
+  - {label: 1-in-20-year loss, value: "{{.P95}}"}
+  - {label: Average yearly loss, value: "{{.ALE}} (σ {{.StdDev}})"}
+  - {label: "Planned control, {{.NetLabel}}", value: "{{if .Compared}}{{.NetAmount}} a year{{end}}"}
+options:
+  - '{{template "change nothing" .}}'
+  - '{{template "plan" .}}'
+confidence: >-
+  {{template "basis" .}} These figures inform reserve and disclosure decisions; Finance and Legal set the thresholds.

@@ -109,28 +109,28 @@ func planOf(c *Comparison) *Plan {
 	return &Plan{Future: *examplePlan(c.AnnualCost), Comparison: c}
 }
 
-func director(t *testing.T, c *Comparison) Card {
-	return card(t, Cards(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), planOf(c)), "Director")
+func director(t *testing.T, c *Comparison) string {
+	return brief(t, briefs(data.DefaultScenario(), mostlyZeroRun(), data.DefaultInputs(), planOf(c)), "director")
 }
 
 func TestDirector_UsesPlan(t *testing.T) {
 	c := director(t, exampleComparison(50_000))
-	assertHas(t, c.Statement, "hardware keys", "cut", "24%", "$50.0k", "net benefit of $31.9k")
-	assertHas(t, c.MetricValue, "$342.9k → $261.0k")
-	if strings.Contains(c.Statement, "from 55% to 35%") {
-		t.Errorf("generic example shown beside a real plan: %s", c.Statement)
+	assertHas(t, c, "hardware keys", "cut", "24%", "$50.0k", "net benefit of $31.9k")
+	assertHas(t, c, "$342.9k → $261.0k")
+	if strings.Contains(c, "from 55% to 35%") {
+		t.Errorf("generic example shown beside a real plan: %s", c)
 	}
 }
 
 func TestDirector_PlanThatCostsMore(t *testing.T) {
-	assertHas(t, director(t, exampleComparison(100_000)).Statement, "net cost of $18.1k")
+	assertHas(t, director(t, exampleComparison(100_000)), "net cost of $18.1k")
 
 	worse := examplePlan(0)
 	worse.Control = ""
 	worse.Inputs.Vuln.Mode = 0.75
 	run := &engine.RunResult{Stats: engine.Stats{N: 1}}
-	s := director(t, Compare(data.DefaultInputs(), run, worse, run)).Statement
-	assertHas(t, s, "The planned control", "raise")
+	s := director(t, Compare(data.DefaultInputs(), run, worse, run))
+	assertHas(t, s, "the planned control", "raise")
 	if strings.Contains(s, "cut") {
 		t.Errorf("a plan that raises ALE is called a cut: %s", s)
 	}
@@ -139,17 +139,17 @@ func TestDirector_PlanThatCostsMore(t *testing.T) {
 func TestDirector_PlanWithNoEffect(t *testing.T) {
 	plan := &data.FutureState{Control: "policy", Inputs: data.DefaultInputs()}
 	run := &engine.RunResult{Stats: engine.Stats{N: 1}}
-	assertHas(t, director(t, Compare(data.DefaultInputs(), run, plan, run)).Statement, "would not change ALE")
+	assertHas(t, director(t, Compare(data.DefaultInputs(), run, plan, run)), "would not change the average yearly loss")
 }
 
 func TestStalePlan_IsReportedNotDropped(t *testing.T) {
 	sc, in, stale := data.DefaultScenario(), data.DefaultInputs(), &Plan{Future: *examplePlan(0)}
 	assertHas(t, ExportMarkdown(sc, in, makeRun(10), stale), "## current vs future", "hardware keys", StaleNotice)
 	assertHas(t, ExportJSON(sc, in, makeRun(10), stale), `"comparison_status": "`+StaleNotice)
-	c := card(t, Cards(sc, mostlyZeroRun(), in, stale), "Director")
-	assertHas(t, c.Statement, "hardware keys", StaleNotice)
-	if strings.Contains(c.Statement, "from 55% to 35%") {
-		t.Errorf("a different proposal is shown while the plan is out of date: %s", c.Statement)
+	c := brief(t, briefs(sc, mostlyZeroRun(), in, stale), "director")
+	assertHas(t, c, "hardware keys", "its effect is not known yet")
+	if strings.Contains(c, "from 55% to 35%") {
+		t.Errorf("a different proposal is shown while the plan is out of date: %s", c)
 	}
 }
 
@@ -183,7 +183,7 @@ func TestDirector_TinyChange(t *testing.T) {
 		plan := examplePlan(0)
 		plan.Inputs.Vuln.Mode = mode
 		run := &engine.RunResult{Stats: engine.Stats{N: 1}}
-		s := director(t, Compare(data.DefaultInputs(), run, plan, run)).Statement
-		assertHas(t, s, verb+" ALE by less than 1%")
+		s := director(t, Compare(data.DefaultInputs(), run, plan, run))
+		assertHas(t, s, verb+" the average yearly loss by less than 1%")
 	}
 }

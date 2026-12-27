@@ -131,6 +131,10 @@ func (m Model) footerView() string {
 		return lipgloss.NewStyle().Foreground(lipgloss.Color(pal["bg"])).Background(lipgloss.Color(pal["surface2"])).Render(" "+k+" ") +
 			m.fg(pal["subtext"], " "+d+"  ")
 	}
+	if m.done != "" && m.notice == "" {
+		return lipgloss.NewStyle().Background(lipgloss.Color(pal["mantle"])).Width(m.width).MaxHeight(1).
+			Render(m.fgb(pal["green"], " "+clip(m.done, m.width-2)))
+	}
 	left := hint("^R", "run") + hint("1-8", "tabs") + hint("^T", "theme") + hint("?", "help") + hint("q", "quit")
 	if alert := m.alert(); alert != "" {
 		left = m.fgb(pal["red"], " "+clip(alert, max(20, m.width/2)))
@@ -162,6 +166,7 @@ func (m Model) helpView() string {
 		{"narrative", "shift+enter or ctrl+j new line · enter save"},
 		{"inputs: ↑↓", "select field · ←→ adjust · enter type"},
 		{"inputs: f", "current / future state · x twice removes future"},
+		{"communication", "↑↓ role · a all · e decision, limit · c copy · s save"},
 		{"?", "toggle this help"}, {"q / ctrl+c", "quit"},
 	}
 	var b strings.Builder
@@ -851,38 +856,6 @@ func (m Model) viewHeatmap() string {
 }
 
 // ── communication ────────────────────────────────────────────────────────────
-
-func (m Model) viewComms() string {
-	pal := m.pal()
-	inner := m.width - 4
-	f := content.Foundation(m.run)
-	recordsM := fmt.Sprintf("%.1fM", float64(m.scenario.Asset.Records)/1_000_000)
-	intro := m.wrap(pal["text"], fmt.Sprintf("In an average year, %s is expected to lose %s to %s (threat: %s, %s records). "+
-		"In any given year: P(any loss) %s · VaR95 %s.",
-		content.Or(m.scenario.Asset.Name, "an unspecified asset"), f["ale"], strings.ToLower(m.scenario.Name),
-		strings.ToLower(content.Or(m.scenario.Threat.Community, "unspecified")), recordsM, f["pAny"], f["p95"]), inner)
-	if content.UsesExampleInputs(m.inputs) {
-		intro = m.fgb(pal["yellow"], content.ExampleNotice) + "\n\n" + intro
-	}
-	grid := m.foundationGrid(f)
-	foundation := m.panel("◆ foundation risk statement · canonical FAIR", intro+"\n\n"+grid, inner, pal["peach"])
-
-	cards := content.Cards(m.scenario, m.run, m.inputs, m.plan())
-	blocks := []string{foundation}
-	for _, c := range cards {
-		accent := pal[c.Accent]
-		title := c.Glyph + "  " + c.Role + "   " + m.fg(pal["overlay"], c.Audience)
-		body := m.fgb(pal["overlay"], "focus ") + m.fg(pal["subtext"], c.Concern) + "\n\n" +
-			m.wrap(pal["text"], c.Statement, inner-2) + "\n\n" +
-			m.fg(pal["overlay"], c.MetricLabel+"  ·  ") + m.fgb(accent, c.MetricValue)
-		blocks = append(blocks, lipgloss.NewStyle().
-			Border(lipgloss.NormalBorder(), false, false, false, true).
-			BorderForeground(lipgloss.Color(accent)).
-			PaddingLeft(1).Width(inner).
-			Render(m.fgb(accent, title)+"\n"+body))
-	}
-	return lipgloss.JoinVertical(lipgloss.Left, blocks...)
-}
 
 func (m Model) foundationGrid(f map[string]string) string {
 	pal := m.pal()

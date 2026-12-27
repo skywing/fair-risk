@@ -77,28 +77,24 @@ func (c Comparison) Net() (label string, amount float64) {
 	return "net benefit", c.NetBenefit
 }
 
-func directorPlan(c Comparison) (metric, statement string) {
+// planEffect completes a sentence about the planned control: "it would cut ...".
+func planEffect(c Comparison) string {
 	cur, fut := engine.FmtMoney(c.Current.ALE), engine.FmtMoney(c.Future.ALE)
-	effect := "would not change ALE (" + cur + ")"
-	if c.ALEReduction != 0 {
-		verb := "cut"
-		if c.ALEReduction < 0 {
-			verb = "raise"
-		}
-		by := ""
-		if pct, ok := c.CutPercent(); ok {
-			by = " by less than 1%"
-			if r := math.Round(math.Abs(pct)); r >= 1 {
-				by = fmt.Sprintf(" by about %.0f%%", r)
-			}
-		}
-		effect = fmt.Sprintf("would %s ALE%s, from %s to %s", verb, by, cur, fut)
+	if c.ALEReduction == 0 {
+		return "would not change the average yearly loss (" + cur + ")"
 	}
-	label, amount := c.Net()
-	return cur + " → " + fut, fmt.Sprintf("Own the plan for this scenario. The planned control (%s) %s. "+
-		"At %s a year, that is a %s of %s a year. Review metrics monthly with Risk, and re-run this model "+
-		"quarterly with refreshed calibrated estimates.",
-		Or(c.Control, "not named"), effect, engine.FmtMoney(c.AnnualCost), label, engine.FmtMoney(amount))
+	verb := "cut"
+	if c.ALEReduction < 0 {
+		verb = "raise"
+	}
+	by := ""
+	if pct, ok := c.CutPercent(); ok {
+		by = " by less than 1%"
+		if r := math.Round(math.Abs(pct)); r >= 1 {
+			by = fmt.Sprintf(" by about %.0f%%", r)
+		}
+	}
+	return fmt.Sprintf("would %s the average yearly loss%s, from %s to %s", verb, by, cur, fut)
 }
 
 func comparisonMarkdown(p *Plan) string {

@@ -1,0 +1,21 @@
+name: Risk Analyst · Control Owner · System Manager
+short: Control Owner
+audience: Working level · Analysts & Owners
+glyph: "◇"
+accent: green
+focus: evidence · control health · day-to-day operation
+ask: Show that the controls work, and report any change that weakens them.
+risk: >-
+  Scope: {{.Asset}} ({{.Records}} records, regulated under {{.Regulated}}). Current controls: {{.Controls}}.
+  Estimates, as min/mode/max: TEF {{.TEFRange}} events a year; Vulnerability {{.VulnRange}}.
+  The most likely loss per event is {{.PrimaryMode}} primary, plus {{.SecondaryMode}} secondary with probability
+  {{.PSecondary}}.
+numbers:
+  - {label: Records in scope, value: "{{.Records}}"}
+  - {label: Most likely Vulnerability, value: "{{.Vuln}}"}
+options:
+  - Keep evidence that each current control is in place and working.
+  - Report any weakness that would raise the most likely Vulnerability by more than 10 percentage points.
+  - '{{template "plan" .}}'
+confidence: >-
+  {{template "basis" .}} Update the estimates each quarter from control-health data.

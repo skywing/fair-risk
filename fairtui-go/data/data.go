@@ -74,6 +74,17 @@ type Scenario struct {
 	Reviewed  string      `json:"reviewed"`
 	Narrative string      `json:"narrative"`
 	Readiness []ReadyItem `json:"readiness"`
+	Decision  Decision    `json:"decision,omitzero"`
+}
+
+// Decision is what the scenario's stakeholders are asked for.
+type Decision struct {
+	Needed string `json:"needed,omitempty"`
+	Owner  string `json:"owner,omitempty"`
+	Due    string `json:"due,omitempty"`
+	// Limit is the average yearly loss accepted for this scenario, in place of
+	// the one for every scenario. 0 means it is not set.
+	Limit float64 `json:"risk_limit,omitempty"`
 }
 
 // Theme is a named color palette.

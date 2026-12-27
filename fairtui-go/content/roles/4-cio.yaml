@@ -1,0 +1,18 @@
+name: CIO
+audience: C-Suite · Technical
+glyph: "◆"
+accent: blue
+focus: controls · detection · technical mitigation
+ask: Choose which control to improve first.
+risk: >-
+  {{.Threat}} is the modeled actor against {{.Asset}}. Current controls: {{.Controls}}. The most likely estimate is
+  that {{.Vuln}} of threat events become losses, for an average of about {{.LEF}} loss events a year.
+numbers:
+  - {label: Loss events a year, value: "{{.LEF}}"}
+  - {label: Most likely Vulnerability, value: "{{.Vuln}}"}
+  - {label: Biggest driver, value: "{{.DriverPlain}}"}
+options:
+  - '{{template "change nothing" .}}'
+  - '{{template "plan" .}}'
+  - Compare other controls by estimating Vulnerability or Threat Event Frequency with each one in place.
+confidence: '{{template "basis" .}}'

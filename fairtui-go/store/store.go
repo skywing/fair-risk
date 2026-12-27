@@ -145,6 +145,9 @@ func readRecord(path string) (Record, error) {
 }
 
 func (r Record) validate() error {
+	if err := data.ValidLimit(r.Scenario.Decision.Limit); err != nil {
+		return err
+	}
 	if err := r.Inputs.Validate(); err != nil {
 		return err
 	}

@@ -6,10 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 
 	"fairtui/data"
 	refdata "fairtui/reference-data"
@@ -170,66 +167,34 @@ const (
 	formReference
 )
 
-var formLabels = [...]string{"category", "type", "description", "reference"}
-
 // ownForm is the open form for the details of one of the user's own values.
 type ownForm struct {
-	list   lookup // the list it was opened from
-	back   popup  // where esc goes
-	edit   bool   // the value exists, so its category is fixed
-	inputs [len(formLabels)]textinput.Model
-	at     int
-	err    string
+	textForm
+	list lookup // the list it was opened from
+	back popup  // where esc goes
+	edit bool   // the value exists, so its category is fixed
+	err  string
 }
 
 func newOwnForm(m Model, l lookup, back popup, it refdata.Item) *ownForm {
-	f := &ownForm{list: l, back: back, edit: l.find(it.Category) >= 0, at: formType}
-	if it.Type == ownType || !f.edit {
+	edit := l.find(it.Category) >= 0
+	if it.Type == ownType || !edit {
 		it.Type = ""
 	}
-	if !f.edit || it.Description == "Added by you" {
+	if !edit || it.Description == "Added by you" {
 		it.Description = ""
 	}
-	for i, v := range [...]string{it.Category, it.Type, it.Description, it.Reference} {
-		in := textinput.New()
-		in.Prompt = ""
-		in.Width = formWidth(m) - 15 // the label takes 13; leave room for the cursor
-		in.CharLimit = 200
-		if i == formCategory || i == formType {
-			in.CharLimit = 40
-		}
-		if len(v) > in.CharLimit {
-			in.CharLimit = 0 // never cut what is already saved
-		}
-		in.SetValue(v)
-		f.inputs[i] = in
-	}
-	f.inputs[f.at].Focus()
-	return f
-}
-
-func formWidth(m Model) int { return min(max(m.width-4, 40), 96) }
-
-func (f ownForm) move(by int) *ownForm {
-	n := len(f.inputs)
-	f.inputs[f.at].Blur()
-	f.at = (f.at + by + n) % n
-	if f.edit && f.at == formCategory {
-		f.at = (f.at + by + n) % n
-	}
-	f.inputs[f.at].Focus()
-	return &f
+	return &ownForm{list: l, back: back, edit: edit, textForm: newTextForm(m, formType,
+		formField{label: "category", value: it.Category, limit: 40, fixed: edit},
+		formField{label: "type", value: it.Type, limit: 40},
+		formField{label: "description", value: it.Description, limit: 200},
+		formField{label: "reference", value: it.Reference, limit: 200},
+	)}
 }
 
 func (f ownForm) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	f.err = ""
 	switch msg.String() {
-	case "tab", "down":
-		m.popup = f.move(1)
-		return m, nil
-	case "shift+tab", "up":
-		m.popup = f.move(-1)
-		return m, nil
 	case "enter":
 		return f.save(m)
 	case "esc":
@@ -237,7 +202,7 @@ func (f ownForm) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	var cmd tea.Cmd
-	f.inputs[f.at], cmd = f.inputs[f.at].Update(msg)
+	f.textForm, cmd = f.update(msg)
 	m.popup = &f
 	return m, cmd
 }
@@ -246,10 +211,10 @@ func (f ownForm) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (f ownForm) save(m Model) (tea.Model, tea.Cmd) {
 	field := f.list.field
 	it := refdata.Item{
-		Category:    strings.TrimSpace(f.inputs[formCategory].Value()),
-		Type:        strings.TrimSpace(f.inputs[formType].Value()),
-		Description: strings.TrimSpace(f.inputs[formDescription].Value()),
-		Reference:   strings.TrimSpace(f.inputs[formReference].Value()),
+		Category:    strings.TrimSpace(f.value(formCategory)),
+		Type:        strings.TrimSpace(f.value(formType)),
+		Description: strings.TrimSpace(f.value(formDescription)),
+		Reference:   strings.TrimSpace(f.value(formReference)),
 	}
 	if !f.edit {
 		it.Category = oneTag(field, it.Category)
@@ -284,21 +249,9 @@ func (f ownForm) save(m Model) (tea.Model, tea.Cmd) {
 }
 
 func (f ownForm) view(m Model) string {
-	pal, inner := m.pal(), formWidth(m)
 	title := f.list.table.Title + " · new"
 	if f.edit {
 		title = f.list.table.Title + " · edit"
-	}
-	lines := []string{m.fgb(pal["mauve"], title), ""}
-	for i, in := range f.inputs {
-		color, value := pal["subtext"], in.View()
-		if i == f.at {
-			color = pal["yellow"]
-		}
-		if f.edit && i == formCategory {
-			value = m.fg(pal["text"], clip(in.Value(), inner-13))
-		}
-		lines = append(lines, ansi.Truncate(m.fg(color, padR(formLabels[i], 13))+value, inner, ""))
 	}
 	var types []string
 	for _, it := range f.list.table.Items {
@@ -306,13 +259,6 @@ func (f ownForm) view(m Model) string {
 			types = append(types, it.Type)
 		}
 	}
-	note := m.fg(pal["subtext"], clip("types so far: "+strings.Join(types, ", "), inner))
-	if f.err != "" {
-		note = m.fg(pal["red"], clip(f.err, inner))
-	}
-	lines = append(lines, "", note,
-		m.fg(pal["overlay"], clip("only the category is required · tab next · enter save · esc cancel", inner)))
-	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).
-		BorderForeground(lipgloss.Color(pal["mauve"])).Padding(0, 1).Width(inner + 2).
-		Render(lipgloss.JoinVertical(lipgloss.Left, lines...))
+	return f.textForm.view(m, title, "types so far: "+strings.Join(types, ", "), f.err,
+		"only the category is required · tab next · enter save · esc cancel")
 }

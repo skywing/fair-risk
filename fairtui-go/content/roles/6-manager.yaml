@@ -1,0 +1,18 @@
+name: Manager · SecOps / AppSec / IT
+short: Manager
+audience: Middle management · Managers / Team Leads
+glyph: "⊞"
+accent: sapphire
+focus: team execution · sprint capacity · control delivery
+ask: Schedule the control work, and flag capacity gaps before they delay it.
+risk: >-
+  Your team runs the controls that protect {{.Asset}}. Current controls: {{.Controls}}. The most likely estimate is
+  that {{.Vuln}} of threat events still become losses, which costs an average of {{.ALE}} a year.
+numbers:
+  - {label: Biggest driver, value: "{{.DriverPlain}}"}
+  - {label: Average yearly loss, value: "{{.ALE}}"}
+  - {label: Planned control, value: "{{if .Planned}}{{.Control}}{{end}}"}
+options:
+  - Check each current control for coverage gaps, and turn the gaps into sprint work.
+  - '{{template "plan" .}}'
+confidence: '{{template "basis" .}}'

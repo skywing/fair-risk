@@ -1,0 +1,26 @@
+{{/* Wording that several roles share. A role uses one with {{template "name" .}}.
+     The available facts are the fields of the facts struct in briefs.go. */}}
+
+{{define "limit"}}
+{{if not .Limit}}No risk limit is set, so this brief does not say whether the risk is acceptable.
+{{else if .OverLimit}}The average is above our limit of {{.Limit}} a year {{.LimitScope}}.
+{{else}}The average is within our limit of {{.Limit}} a year {{.LimitScope}}.{{end}}
+{{end}}
+
+{{define "bad year"}}{{if .HasBadYear}}1 year in 20 reaches {{.P95}} or more{{else}}at most 1 year in 20 has any loss{{end}}{{end}}
+
+{{define "change nothing"}}Change nothing: expect an average loss of {{.ALE}} a year; {{template "bad year" .}}.{{end}}
+
+{{define "plan"}}
+{{if .Compared}}Add the planned control ({{.Control}}): it {{.PlanEffect}}. At {{.PlanCost}} a year, that is a {{.NetLabel}} of {{.NetAmount}} a year.
+{{else if .Planned}}Add the planned control ({{.Control}}): its effect is not known yet, because the estimates changed since the last simulation.
+{{else}}No control option has been modeled yet.{{end}}
+{{end}}
+
+{{define "basis"}}
+The figures come from {{.N}} simulated years, based on the estimates in this scenario.
+{{if .DriverPlain}}The result depends most on {{.DriverPlain}}.{{end}}
+{{if .Reviewed}}The scenario was last reviewed on {{.Reviewed}}.{{end}}
+{{if .Open}}Not confirmed yet: {{.Open}}.{{end}}
+{{if .Compared}}Averages for the planned control are exact, so they can differ slightly from the simulated average.{{end}}
+{{end}}

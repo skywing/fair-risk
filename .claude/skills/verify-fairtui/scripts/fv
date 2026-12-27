@@ -59,8 +59,10 @@ start)
   (cd "$src" && go build -o "$bin" .)          # before HOME changes, so the Go caches are reused
   printf '%s\n' 'set -g remain-on-exit on' 'set -g escape-time 0' 'set -g status off' \
     'set -g default-terminal "tmux-256color"' 'set -ga terminal-features ",*:RGB"' >"$dir/tmux.conf"
+  # Stands in for the clipboard, so a walkthrough leaves the user's alone.
+  printf '#!/bin/sh\ncat >"%s/clipboard.txt"\n' "$ev" >"$dir/bin/pbcopy"; chmod +x "$dir/bin/pbcopy"
   t -f "$dir/tmux.conf" new-session -d -s app -x "${FV_COLS:-160}" -y "${FV_ROWS:-60}" \
-    env HOME="$home" COLORTERM=truecolor "$bin"
+    env HOME="$home" PATH="$dir/bin:$PATH" COLORTERM=truecolor "$bin"
   log "start ${FV_COLS:-160}x${FV_ROWS:-60}"
   # ALE= in the footer means the initial simulation landed; "saved" means it was persisted.
   until_true 15 has 'ALE=' && until_true 5 has 'saved ·' || { screen >&2 || true; die "app did not become ready"; }

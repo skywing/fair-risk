@@ -1,0 +1,21 @@
+name: Risk Analyst · FAIR Practitioner
+short: Risk Analyst
+audience: Working level · Quantitative Risk
+glyph: "∑"
+accent: lavender
+focus: methodology · calibration · model defensibility
+ask: Check the estimates and the method before these figures are used.
+risk: >-
+  Model: PERT (min/mode/max, λ={{.Lambda}}) on TEF, Vulnerability and both loss sizes. Secondary loss follows an event
+  with probability {{.PSecondary}}. Monte Carlo, N={{.N}}. Results: ALE {{.ALE}}, σ {{.StdDev}}, P50 {{.P50}},
+  P90 {{.P90}}, P95 {{.P95}}.
+numbers:
+  - {label: σ / mean (CoV), value: "{{.CoV}}"}
+  - {label: Biggest driver, value: "{{.Driver}}"}
+  - {label: Iterations, value: "{{.N}}"}
+options:
+  - Accept the estimates as they are.
+  - If experts gave 90% ranges, widen them first, because min and max are absolute limits and no sample falls outside them.
+  - Run it again and confirm that P95 moves by less than 5%.
+confidence: >-
+  {{template "basis" .}} The tornado ranks factors by Spearman ρ, and years without a loss mute the two loss-size factors.

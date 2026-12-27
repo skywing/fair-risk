@@ -133,7 +133,7 @@ reason and are left unchanged.
 | **Simulate** | Run the Monte Carlo; read the annual-loss histogram and the loss-exceedance curve (LEC) with P10/P50/Mean/P95 markers. |
 | **Results** | Headline ALE / VaR95 / P(zero-loss), a percentile ladder, and a Spearman-ρ sensitivity tornado. With a future state: ALE, VaR95 and P(any loss) for both states, the control's yearly cost, and the net benefit. |
 | **Heatmap** | Your saved scenarios on a 4×4 frequency × impact grid, plus a table with min / most-likely / max loss per event and ALE. Positions come from each scenario's current estimates. |
-| **Communication** | A foundation risk statement and tailored briefings for CEO, CFO, COO, CIO, Director, Manager, Risk Analyst, and Control Owners. |
+| **Communication** | A brief for each of eight roles: CEO, CFO, COO, CIO, Director, Manager, Risk Analyst, and Control Owner. Each has the decision needed, the risk, key numbers, options, and confidence. Record the decision, its owner and due date, and your risk limit, then copy the brief or save it as Markdown in `~/.fairtui/briefings/`. |
 | **Export** | Markdown report, JSON payload, and a CSV sample of the loss draws. |
 
 ### Keys
@@ -147,10 +147,11 @@ reason and are left unchanged.
 | `ctrl+e` | (Inputs tab) reset the estimates to the examples, or a future state to a copy of the current one; press twice to confirm |
 | `f` | (Inputs tab) switch between the current state and a planned future state |
 | `x` | (Inputs tab, future state) remove the future state; press twice to confirm |
-| `↑` / `↓` | select a field (Inputs / Scenario tabs) · scroll elsewhere |
+| `↑` / `↓` | select a field (Inputs / Scenario tabs) or a role (Communication tab) · scroll elsewhere |
 | `←` / `→` | step the selected value / cycle a choice |
 | `enter` | edit / type an exact value · open a scenario (Register) |
 | `space` | toggle a readiness checkbox (Scenario tab) |
+| `a` / `e` / `c` / `s` | all roles or one · edit the decision and risk limits · copy · save (Communication tab) |
 | `/` | search the register |
 | `n` / `r` / `d` | new · rename · delete (Register tab; press `d` twice to confirm) |
 | `?` | help overlay |
@@ -189,7 +190,8 @@ fair-tui/
     engine/            PERT/Beta sampling, Monte Carlo, Spearman (stdlib only)
     data/              scenario, inputs, register, themes, shared types
     charts/            histogram, braille LEC, tornado, sparkline, PERT track
-    content/           communication cards + export builders
+    content/           role briefs + export builders
+      roles/           the wording of each role's brief, one YAML file per role
     reference-data/    lookup lists in YAML, built into the binary
     store/             JSON scenario persistence (~/.fairtui/scenarios)
     ui/                Bubble Tea model, update loop, and the tab views
