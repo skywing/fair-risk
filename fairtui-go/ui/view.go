@@ -49,6 +49,15 @@ func (m Model) panel(title, body string, inner int, accent string) string {
 		Render(t + "\n" + body)
 }
 
+// panelOf is a panel that is at least height lines tall.
+func (m Model) panelOf(height int, title, body string, inner int, accent string) string {
+	p := m.panel(title, body, inner, accent)
+	if missing := height - lipgloss.Height(p); missing > 0 {
+		p = m.panel(title, body+strings.Repeat("\n", missing), inner, accent)
+	}
+	return p
+}
+
 func (m Model) panelAuto(title, body, accent string) string {
 	pal := m.pal()
 	t := m.fgb(accent, title)
@@ -428,9 +437,7 @@ func (m Model) viewScenario() string {
 		r["id"], r["name"], r["horizon"], r["owner"], r["reviewed"], "",
 		m.narrativeLabel(inner), r["narrative"],
 	}, "\n")
-	// As tall as the right column: the border and the title take 3 lines.
-	left += strings.Repeat("\n", max(lipgloss.Height(right)-3-lipgloss.Height(left), 0))
-	leftPanel := m.gapRight(m.panel("◆ scenario", left, inner, pal["mauve"]))
+	leftPanel := m.gapRight(m.panelOf(lipgloss.Height(right), "◆ scenario", left, inner, pal["mauve"]))
 	body := lipgloss.JoinHorizontal(lipgloss.Top, leftPanel, right)
 	hint := m.fg(pal["overlay"], "↑↓ select · enter edit/pick · ←→ horizon · space tick · esc cancel · auto-saves")
 	return lipgloss.JoinVertical(lipgloss.Left, body, hint)
@@ -566,8 +573,9 @@ func (m Model) viewInputs() string {
 		m.scalarRow(12, "P(secondary | loss)", fmtField(inputFields()[12], m.editedInputs().PSE)) + "\n" +
 		m.scalarRow(13, "PERT concentration λ", fmtField(inputFields()[13], m.editedInputs().Lambda)) +
 		m.planRows(inner)
-	left := m.gapRight(m.panel("◆ loss event frequency · LEF = TEF × Vuln", lef, inner, pal["blue"]))
-	right := m.panel("◇ loss magnitude · LM = Primary + p·Secondary", lm, inner, pal["peach"])
+	left := m.panel("◆ loss event frequency · LEF = TEF × Vuln", lef, inner, pal["blue"])
+	right := m.panelOf(lipgloss.Height(left), "◇ loss magnitude · LM = Primary + p·Secondary", lm, inner, pal["peach"])
+	left = m.gapRight(m.panelOf(lipgloss.Height(right), "◆ loss event frequency · LEF = TEF × Vuln", lef, inner, pal["blue"]))
 	return m.stateLine() + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 }
 
