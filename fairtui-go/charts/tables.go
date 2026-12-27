@@ -49,8 +49,9 @@ func byALE(risks []Risk) []Risk {
 	return out
 }
 
-// Heatmap renders the 4×4 frequency × impact grid. Cells hold risk numbers.
-func Heatmap(risks []Risk, pal map[string]string) string {
+// Heatmap renders the 4×4 frequency × impact grid, width columns wide. Cells
+// hold risk numbers.
+func Heatmap(risks []Risk, width int, pal map[string]string) string {
 	bandColors := []string{pal["green"], pal["yellow"], pal["peach"], pal["red"]}
 	cellColor := func(f, i int) string {
 		score := f + i
@@ -99,13 +100,26 @@ func Heatmap(risks []Risk, pal map[string]string) string {
 		rows = append(rows, row)
 	}
 
+	labelW := lipgloss.Width(headers[0]) + 2
+	free := width - labelW - 6 // six border lines; the frequency bands share the rest
+	colW := func(c int) int {
+		if c == 0 {
+			return labelW
+		}
+		w := free / 4
+		if c <= free%4 {
+			w++
+		}
+		return max(w, 10) // room for "Unlikely"
+	}
+
 	t := table.New().
 		Border(lipgloss.RoundedBorder()).
 		BorderStyle(lipgloss.NewStyle().Foreground(lipgloss.Color(pal["surface2"]))).
 		Headers(headers...).
 		Rows(rows...).
 		StyleFunc(func(row, c int) lipgloss.Style {
-			st := lipgloss.NewStyle().Padding(0, 1).Align(lipgloss.Center)
+			st := lipgloss.NewStyle().Padding(0, 1).Width(colW(c)).Align(lipgloss.Center)
 			if row == table.HeaderRow {
 				return st.Foreground(lipgloss.Color(pal["subtext"])).Bold(true)
 			}

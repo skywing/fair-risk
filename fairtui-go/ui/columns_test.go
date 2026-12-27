@@ -2,12 +2,15 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
 	"fairtui/data"
+	"fairtui/store"
 )
 
 // assertLevel checks that the two columns of a tab end on the same row.
@@ -107,5 +110,26 @@ func TestResults_PercentilesRunFromMaxToMin(t *testing.T) {
 			t.Fatalf("%s is missing or out of order in\n%s", label, view)
 		}
 		last = at
+	}
+}
+
+func TestHeatmap_PanelsFillTheWindow(t *testing.T) {
+	m := inputsModel()
+	m.records = []store.Record{{ID: "a", Name: strings.Repeat("a long name ", 8), Inputs: data.DefaultInputs(), Scenario: data.DefaultScenario()}}
+	for width := 80; width <= 200; width += 7 {
+		m.width = width
+		var ends []int
+		lines := strings.Split(ansi.Strip(m.viewHeatmap()), "\n")
+		for _, l := range lines {
+			if strings.HasPrefix(l, "╭") || strings.HasPrefix(l, "╰") {
+				ends = append(ends, lipgloss.Width(strings.TrimRight(l, " ")))
+			}
+			if lipgloss.Width(l) > width {
+				t.Fatalf("width %d: a line is %d wide", width, lipgloss.Width(l))
+			}
+		}
+		if want := []int{width - 2, width - 2, width - 2, width - 2}; !slices.Equal(ends, want) {
+			t.Errorf("width %d: the panels end at %v, want %v", width, ends, want)
+		}
 	}
 }

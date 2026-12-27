@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"fairtui/data"
 )
@@ -46,7 +47,7 @@ func TestHeatmap_PlacesRiskByFrequencyAndLoss(t *testing.T) {
 		{50, 50_000, "Minor", 4},
 	}
 	for _, tc := range tests {
-		view := Heatmap([]Risk{risk("a", tc.events, tc.loss)}, data.Themes["mocha"].Colors)
+		view := Heatmap([]Risk{risk("a", tc.events, tc.loss)}, 80, data.Themes["mocha"].Colors)
 		if got := cells(t, view, tc.row+" │")[tc.col]; got != "1" {
 			t.Errorf("%v events of %v: %s column %d = %q; want 1 in\n%s", tc.events, tc.loss, tc.row, tc.col, got, view)
 		}
@@ -63,7 +64,7 @@ func TestHeatmap_NumbersMatchTheTable(t *testing.T) {
 	if got := cells(t, table, "small")[0]; got != "2" {
 		t.Errorf("small is number %q; want 2", got)
 	}
-	grid := Heatmap(risks, pal)
+	grid := Heatmap(risks, 80, pal)
 	if got := cells(t, grid, "Severe │")[4]; got != "1" {
 		t.Errorf("Severe/Likely = %q; want 1", got)
 	}
@@ -88,6 +89,30 @@ func TestRegisterTable_FitsWidth(t *testing.T) {
 	for _, w := range []int{76, 96, 156} {
 		if got := lipgloss.Width(RegisterTable([]Risk{r}, w, data.Themes["mocha"].Colors)); got > w-2 {
 			t.Errorf("width %d: table is %d wide", w, got)
+		}
+	}
+}
+
+func TestHeatmap_FillsTheWidth(t *testing.T) {
+	var risks []Risk
+	for range 12 {
+		risks = append(risks, risk("a", 0.5, 2e6))
+	}
+	for width := 74; width <= 240; width++ {
+		grid := strings.Split(ansi.Strip(Heatmap(risks, width, data.Themes["mocha"].Colors)), "\n")
+		if got := lipgloss.Width(grid[0]); got != width {
+			t.Fatalf("width %d: the grid is %d wide", width, got)
+		}
+		cols := strings.Split(strings.Trim(grid[0], "╭╮"), "┬")
+		if len(cols) != 5 {
+			t.Fatalf("width %d: %d columns", width, len(cols))
+		}
+		narrow, wide := width, 0
+		for _, c := range cols[1:] {
+			narrow, wide = min(narrow, lipgloss.Width(c)), max(wide, lipgloss.Width(c))
+		}
+		if wide-narrow > 1 {
+			t.Errorf("width %d: the frequency columns are %d to %d wide", width, narrow, wide)
 		}
 	}
 }

@@ -843,9 +843,10 @@ func (m Model) viewHeatmap() string {
 	}
 	note := m.wrap(pal["overlay"], "Calculated from each scenario's current estimates, so ALE can differ from the "+
 		"simulated ALE on other tabs. Min, most likely and max are loss per event.", max(40, min(m.width-4, 90)))
-	hm := m.panelAuto("◆ risk register · heatmap", charts.Heatmap(risks, pal), pal["red"])
-	reg := m.panelAuto("◇ register table · sorted by ALE ↓",
-		charts.RegisterTable(risks, m.width-4, pal)+"\n"+note, pal["peach"])
+	inner := m.width - 4
+	hm := m.panel("◆ risk register · heatmap", charts.Heatmap(risks, inner-2, pal), inner, pal["red"])
+	reg := m.panel("◇ register table · sorted by ALE ↓",
+		charts.RegisterTable(risks, inner, pal)+"\n"+note, inner, pal["peach"])
 	return lipgloss.JoinVertical(lipgloss.Left, hm, reg)
 }
 
