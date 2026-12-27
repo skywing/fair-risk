@@ -54,3 +54,46 @@ func TestSimulate_ColumnsAreTheSameHeight(t *testing.T) {
 		}
 	}
 }
+
+// edges are the columns where the panels of a row end, from its top border.
+func edges(line string) (ends []int) {
+	for i, r := range []rune(line) {
+		if r == '╮' {
+			ends = append(ends, i)
+		}
+	}
+	return ends
+}
+
+func TestResults_RowsLineUp(t *testing.T) {
+	for name, m := range map[string]Model{"current": ran(inputsModel()), "with a future state": ran(plannedModel(50_000))} {
+		for width := 80; width <= 200; width += 7 {
+			m.width = width
+			t.Run(fmt.Sprintf("%s, %d wide", name, width), func(t *testing.T) {
+				view := ansi.Strip(m.viewResults())
+				assertLevel(t, view)
+				var rows [][]int
+				for _, l := range strings.Split(view, "\n") {
+					if e := edges(l); len(e) > 0 {
+						rows = append(rows, e)
+					}
+				}
+				first, last := rows[0], rows[len(rows)-1]
+				for _, r := range rows {
+					if r[len(r)-1] != first[len(first)-1] {
+						t.Errorf("the rows end at different columns %v:\n%s", rows, view)
+					}
+				}
+				left, right := last[0]+1, last[1]-last[0]-1
+				if ratio := float64(left) / float64(right); ratio < 0.76 || ratio > 0.90 {
+					t.Errorf("panels are %d and %d wide, want about 9 to 11", left, right)
+				}
+				for _, l := range strings.Split(view, "\n") {
+					if strings.HasPrefix(l, "│ p99 ") && !strings.Contains(l[:strings.LastIndex(l, "│")], "$") {
+						t.Errorf("a percentile wraps:\n%s", view)
+					}
+				}
+			})
+		}
+	}
+}

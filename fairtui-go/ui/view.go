@@ -794,7 +794,10 @@ func (m Model) viewResults() string {
 			fmt.Sprintf("%s of %s", engineComma(s.Zeros), engineComma(s.N))),
 	)
 
-	inner2 := m.colInner(2)
+	// The rows below end where row1 does. Each panel's border adds 2.
+	total := lipgloss.Width(row1)
+	pctInner := m.colInner(2) * 9 / 10
+	torInner := total - pctInner - 5 // two borders and the gap
 	type pr struct {
 		label string
 		val   float64
@@ -805,22 +808,23 @@ func (m Model) viewResults() string {
 		{"p50", s.Median, pal["blue"]}, {"p75", s.P75, pal["lavender"]}, {"p90", s.P90, pal["peach"]},
 		{"p95", s.P95, pal["maroon"]}, {"p99", s.P99, pal["red"]}, {"max", s.Max, pal["red"]},
 	}
+	barW := min(20, pctInner-2-6-lipgloss.Width(engine.FmtMoney(s.Max))-1) // what the label and value leave
 	var plines []string
 	for _, p := range prs {
 		plines = append(plines, m.fg(pal["subtext"], padRightS(p.label, 4))+" "+
-			charts.HBar(p.val, s.Max, 20, p.color, pal["surface1"])+" "+
+			charts.HBar(p.val, s.Max, barW, p.color, pal["surface1"])+" "+
 			m.fgb(p.color, engine.FmtMoney(p.val)))
 	}
-	pct := m.gapRight(m.panel("◆ percentiles", strings.Join(plines, "\n"), inner2, pal["blue"]))
+	pct := m.panel("◆ percentiles", strings.Join(plines, "\n"), pctInner, pal["blue"])
 
 	tor := m.fg(pal["overlay"], "run a simulation")
 	if m.tornado != nil {
-		tor = charts.Tornado(m.tornado, tornadoWidth(inner2), pal["peach"], pal["blue"], pal["surface1"])
+		tor = charts.Tornado(m.tornado, tornadoWidth(torInner), pal["peach"], pal["blue"], pal["surface1"])
 	}
-	torP := m.panel("◇ sensitivity · Spearman ρ tornado", tor, inner2, pal["peach"])
-	row2 := lipgloss.JoinHorizontal(lipgloss.Top, pct, torP)
+	torP := m.panelOf(lipgloss.Height(pct), "◇ sensitivity · Spearman ρ tornado", tor, torInner, pal["peach"])
+	row2 := lipgloss.JoinHorizontal(lipgloss.Top, m.gapRight(pct), torP)
 	if m.future != nil {
-		return lipgloss.JoinVertical(lipgloss.Left, row1, m.comparisonPanel(m.width-4), row2)
+		return lipgloss.JoinVertical(lipgloss.Left, row1, m.comparisonPanel(total-2), row2)
 	}
 	return lipgloss.JoinVertical(lipgloss.Left, row1, row2)
 }
