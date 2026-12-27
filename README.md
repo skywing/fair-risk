@@ -239,7 +239,10 @@ leaks, insiders, suppliers, AI, models and physical events, and 54 of them have
 a planned control to compare. The figures are invented for practice and are not
 industry benchmarks.
 
-The sample is kept in `fairtui-go/sample-data/home/`, apart from your own
+The downloads from v1.0.2 on include the same scenarios in a `sample` folder. On
+macOS or Linux, open them from the unpacked folder with `HOME="$PWD/sample" ./fairtui`.
+
+With `make sample`, the sample is kept in `fairtui-go/sample-data/home/`, apart from your own
 scenarios. Delete that folder to start again. The scenarios come from
 `fairtui-go/sample-data/financial.txt`.
 
