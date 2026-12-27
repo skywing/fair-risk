@@ -97,7 +97,7 @@ func DefaultScenario() Scenario {
 		},
 		Threat: Threat{
 			Community: "Privileged insider",
-			Motive:    "Financial gain · resentment",
+			Motive:    "Financial gain · Grudge or revenge",
 			Access:    "authenticated, read on PII",
 			Controls:  "DLP (partial), UEBA (alerting), MFA, RBAC",
 		},

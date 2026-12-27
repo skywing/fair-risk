@@ -986,7 +986,7 @@ const (
 	scNarr                   // long free text (narrative)
 	scNum                    // integer with k/M shorthand (records)
 	scSelect                 // cycle a fixed option set (horizon)
-	scChips                  // tag list, ticked or typed (regulated)
+	scChips                  // tag list, ticked or typed (regulated, motive)
 	scToggle                 // [x]/[ ] readiness item
 	scDate                   // YYYY-MM-DD, picked from a calendar (reviewed)
 	scLookup                 // picked from a reference-data list (asset kind, threat community)
@@ -997,6 +997,8 @@ const (
 	scenReviewed  = "reviewed"
 	scenAssetKind = "asset.kind"
 	scenCommunity = "threat.community"
+	scenRegulated = "asset.regulated"
+	scenMotive    = "threat.motive"
 )
 
 type scenField struct {
@@ -1018,9 +1020,9 @@ func (m Model) scenarioFields() []scenField {
 		{"asset.name", "name", scText},
 		{scenAssetKind, "kind", scLookup},
 		{"asset.records", "records", scNum},
-		{"asset.regulated", "regulated", scChips},
+		{scenRegulated, "regulated", scChips},
 		{scenCommunity, "community", scLookup},
-		{"threat.motive", "motive", scText},
+		{scenMotive, "motive", scChips},
 		{"threat.access", "access", scText},
 		{"threat.controls", "controls", scText},
 	}
@@ -1059,7 +1061,7 @@ func (m Model) getScenStr(f scenField) string {
 		return engine.CommaInt(sc.Asset.Records)
 	case scenCommunity:
 		return sc.Threat.Community
-	case "threat.motive":
+	case scenMotive:
 		return sc.Threat.Motive
 	case "threat.access":
 		return sc.Threat.Access
@@ -1093,7 +1095,7 @@ func (m *Model) setScenStr(f scenField, val string) {
 		}
 	case scenCommunity:
 		m.scenario.Threat.Community = val
-	case "threat.motive":
+	case scenMotive:
 		m.scenario.Threat.Motive = val
 	case "threat.access":
 		m.scenario.Threat.Access = val
@@ -1200,7 +1202,7 @@ func (m Model) handleScenarioKey(k string) (tea.Model, tea.Cmd, bool) {
 			m.popup = newFieldLookup(m, f)
 			return m, nil, true
 		case scChips:
-			m.popup = newTagPicker(m)
+			m.popup = newTagPicker(m, f.key)
 			return m, nil, true
 		default: // scText, scNum, scNarr
 			m.editing = true

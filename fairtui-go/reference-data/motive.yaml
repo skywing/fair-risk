@@ -1,0 +1,50 @@
+# Lookup values for the motive tags on the Scenario tab.
+# Changed from the originals: names are reworded, types are added and the
+# descriptions are our own.
+# The app shows the items in this order; keep items of one type together.
+# The category is what a scenario stores, so it must not contain a "·", which
+# separates saved motives.
+title: Motive
+source: VERIS actor motives, https://github.com/vz-risk/veris, and STIX 2.1
+license: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+items:
+  - type: Gain
+    category: Financial gain
+    description: Money or another personal benefit
+    reference: VERIS actor.*.motive "Financial"
+  - type: Gain
+    category: Espionage or advantage
+    description: Secrets or an edge, for a company or a state
+    reference: VERIS actor.*.motive "Espionage"
+  - type: Gain
+    category: Aid another attack
+    description: This target is a step toward a different one
+    reference: VERIS actor.*.motive "Secondary"
+  - type: Belief
+    category: Ideology or protest
+    description: A political, religious or social cause
+    reference: VERIS actor.*.motive "Ideology"
+  - type: Personal
+    category: Grudge or revenge
+    description: Getting back at the organization or someone in it
+    reference: VERIS actor.*.motive "Grudge"
+  - type: Personal
+    category: Fun, curiosity or pride
+    description: The thrill, the challenge or the attention
+    reference: VERIS actor.*.motive "Fun"
+  - type: Personal
+    category: Fear or coercion
+    description: Acting under threat, pressure or blackmail
+    reference: VERIS actor.*.motive "Fear"
+  - type: No ill intent
+    category: Convenience
+    description: A shortcut around the rules to get something done
+    reference: VERIS actor.*.motive "Convenience"
+  - type: No ill intent
+    category: AI misalignment
+    description: An AI agent does something its operator did not intend or allow
+    reference: VERIS actor.*.motive "Misalignment"
+  - type: No ill intent
+    category: Accidental
+    description: A mistake; no harm was meant
+    reference: STIX 2.1 attack-motivation-ov "accidental"

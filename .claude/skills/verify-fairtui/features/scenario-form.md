@@ -10,6 +10,7 @@ The Scenario tab edits the scenario's description, asset, threat, and readiness 
 - `scenario-kind` picks the asset kind from the list in `reference-data/asset-kind.yaml`.
 - `scenario-kind-search` filters that list by category as the user types.
 - `scenario-community` picks one threat community from `reference-data/threat-community.yaml` or takes typed text.
+- `scenario-motive` ticks motive tags from `reference-data/motive.yaml` and adds typed ones.
 - `scenario-tags` ticks regulated tags in the list from `reference-data/regulation.yaml` and adds typed ones.
 - `scenario-ready` toggles readiness items and shows progress.
 
@@ -38,6 +39,7 @@ Preconditions: baseline.
 - **Remove tag.** The tag editor is still open and empty. `$FV keys $RUN BSpace`, `$FV gone $RUN "[SOX]"`, `$FV keys $RUN Escape`.
 - **Threat community.** `$FV keys $RUN Down Enter`, `$FV wait $RUN "Threat community · 8 of 13"`, `$FV shot $RUN scenario-community`, `$FV keys $RUN /`, `$FV type $RUN "nation"`, `$FV wait $RUN "1 of 2"`, `$FV keys $RUN Enter`, `$FV waitstore $RUN insider-exfil-2026 '"community": "Nation-state actor"'`.
 - **Your own community.** `$FV keys $RUN Enter /`, `$FV type $RUN "Fraud ring"`, `$FV wait $RUN "Use this as your own value"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[Fraud ring]"`, `$FV waitstore $RUN insider-exfil-2026 '"community": "Fraud ring"'`, `$FV keys $RUN Up`.
+- **Motive tags.** `$FV keys $RUN Down Down Enter`, `$FV wait $RUN "Motive · 2 tags"`, `$FV type $RUN "fun"`, `$FV keys $RUN Enter`, `$FV waitstore $RUN insider-exfil-2026 '"motive": "Financial gain · Grudge or revenge · Fun, curiosity or pride"'`, `$FV shot $RUN scenario-motive`, `$FV type $RUN "Boredom"`, `$FV keys $RUN Enter`, `$FV wait $RUN "[Boredom]"`, `$FV keys $RUN BSpace`, `$FV gone $RUN "[Boredom]"`, `$FV keys $RUN Escape Up Up`.
 - **Readiness.** `$FV keys $RUN Down Down Down Down Down Down Down Down Space`, `$FV wait $RUN "[x] independent review"`, `$FV wait $RUN "READY · proceed to inputs"`, `$FV shot $RUN scenario-after`, `$FV snapstore $RUN scenario-store`.
 
 ## Gotchas

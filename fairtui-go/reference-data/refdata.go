@@ -44,6 +44,10 @@ var Regulations = mustLoad("regulation.yaml")
 // category alone.
 var ThreatCommunities = mustLoad("threat-community.yaml")
 
+// Motives are the suggested tags for a threat's motive. A tag is the category
+// alone.
+var Motives = mustLoad("motive.yaml")
+
 // mustLoad panics on a bad file, which only a change to this folder can cause.
 func mustLoad(name string) Table {
 	b, err := files.ReadFile(name)

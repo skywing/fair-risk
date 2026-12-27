@@ -320,6 +320,28 @@ func (m Model) viewRegister() string {
 		strings.Join(parts, "\n"), inner, pal["mauve"])
 }
 
+// flow puts cells side by side with a space between them. A cell that would pass
+// width starts a new line, indented by indent.
+func flow(cells []string, width, indent int) string {
+	var b strings.Builder
+	used := 0
+	for i, c := range cells {
+		w := lipgloss.Width(c)
+		switch {
+		case i == 0:
+		case used+1+w > width:
+			b.WriteString("\n" + strings.Repeat(" ", indent))
+			used = 0
+		default:
+			b.WriteString(" ")
+			used++
+		}
+		b.WriteString(c)
+		used += w
+	}
+	return b.String()
+}
+
 // padR / padL / clip — fixed-width column helpers for the register table.
 func padR(s string, n int) string {
 	if lipgloss.Width(s) >= n {
@@ -398,7 +420,7 @@ func (m Model) viewScenario() string {
 		m.panel("✓ readiness", strings.Join(rlines, "\n"), inner, pal["green"]),
 	)
 	body := lipgloss.JoinHorizontal(lipgloss.Top, leftPanel, right)
-	hint := m.fg(pal["overlay"], "↑↓ select · enter edit or pick · ←→ horizon · space toggle · esc cancel · auto-saves")
+	hint := m.fg(pal["overlay"], "↑↓ select · enter edit/pick · ←→ horizon · space tick · esc cancel · auto-saves")
 	return lipgloss.JoinVertical(lipgloss.Left, body, hint)
 }
 
@@ -426,18 +448,18 @@ func (m Model) scenField(f scenField, idx, labelW int, valColor string, inner in
 		return m.fg(bcol, box) + " " + m.fg(pal["text"], f.label)
 
 	case scChips:
-		var b strings.Builder
-		b.WriteString(label)
-		for _, t := range m.scenario.Asset.Regulated {
-			b.WriteString(m.fg(pal["yellow"], "["+t+"] "))
+		tags := scenTags(m.scenario, f.key)
+		var cells []string
+		for _, t := range tags {
+			cells = append(cells, m.fg(valColor, "["+clip(t, valW)+"]"))
 		}
 		switch {
 		case selected:
-			b.WriteString(m.selCell(" + add ", true, ""))
-		case len(m.scenario.Asset.Regulated) == 0:
-			b.WriteString(m.fg(pal["overlay"], "(none)"))
+			cells = append(cells, m.selCell(" + add ", true, ""))
+		case len(tags) == 0:
+			cells = append(cells, m.fg(pal["overlay"], "(none)"))
 		}
-		return b.String()
+		return label + flow(cells, valW+2, labelW)
 
 	case scSelect:
 		val := m.getScenStr(f)
@@ -506,7 +528,7 @@ func scenColor(pal map[string]string, key string) string {
 		return pal["subtext"]
 	case "asset.kind":
 		return pal["blue"]
-	case "asset.regulated":
+	case scenRegulated:
 		return pal["yellow"]
 	case "threat.community":
 		return pal["maroon"]

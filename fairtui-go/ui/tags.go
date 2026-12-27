@@ -7,24 +7,54 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"fairtui/data"
 	refdata "fairtui/reference-data"
 )
 
-// tagPicker is the open tag box of the regulated field: a list to tick, with a
-// text box that filters it and can add a tag that is not on it. Every change is
-// saved at once.
+// A scenario stores its motives as one text with this mark between them.
+const motiveMark = "·"
+
+// scenTags are the tags in a tag field of a scenario.
+func scenTags(sc data.Scenario, field string) []string {
+	if field != scenMotive {
+		return sc.Asset.Regulated
+	}
+	var tags []string
+	for _, t := range strings.Split(sc.Threat.Motive, motiveMark) {
+		if t = strings.TrimSpace(t); t != "" {
+			tags = append(tags, t)
+		}
+	}
+	return tags
+}
+
+func (m *Model) setScenTags(field string, tags []string) {
+	if field == scenMotive {
+		m.scenario.Threat.Motive = strings.Join(tags, " "+motiveMark+" ")
+	} else {
+		m.scenario.Asset.Regulated = tags
+	}
+}
+
+// tagPicker is the open tag box of a tag field: a list to tick, with a text box
+// that filters it and can add a tag that is not on it. Every change is saved at
+// once.
 type tagPicker struct{ list lookup }
 
-// newTagPicker offers the reference list, then the user's own tags from this
-// and every other scenario.
-func newTagPicker(m Model) *tagPicker {
-	l := newLookup(refdata.Regulations, "", category)
+// newTagPicker offers the field's reference list, then the user's own tags from
+// this and every other scenario.
+func newTagPicker(m Model, field string) *tagPicker {
+	table := refdata.Regulations
+	if field == scenMotive {
+		table = refdata.Motives
+	}
+	l := newLookup(table, field, category)
 	l.own = "Add this as your own tag"
 	l.search.Prompt = "tag ▸ "
 	l.search.Focus()
-	l.offer(m.scenario.Asset.Regulated...)
+	l.offer(scenTags(m.scenario, field)...)
 	for _, r := range m.records {
-		l.offer(r.Scenario.Asset.Regulated...)
+		l.offer(scenTags(r.Scenario, field)...)
 	}
 	return &tagPicker{list: *l}
 }
@@ -41,7 +71,7 @@ func tagIndex(tags []string, tag string) int {
 
 func (p tagPicker) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.popup = &p // a copy, because older Models still point at the original
-	row, tags := slices.Index(p.list.items(), p.list.sel), m.scenario.Asset.Regulated
+	row, tags := slices.Index(p.list.items(), p.list.sel), scenTags(m.scenario, p.list.field)
 	switch msg.String() {
 	case "up":
 		p.at(row - 1)
@@ -57,6 +87,9 @@ func (p tagPicker) key(m Model, msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "enter":
 		tag := p.list.sel.Category
+		if p.list.field == scenMotive {
+			tag = strings.ReplaceAll(tag, motiveMark, "/") // or it would be saved as two
+		}
 		if i := tagIndex(tags, tag); i >= 0 {
 			return p.set(m, slices.Delete(slices.Clone(tags), i, i+1), tag)
 		}
@@ -102,13 +135,13 @@ func (p tagPicker) set(m Model, tags []string, changed string) (tea.Model, tea.C
 	p.list.sel = p.list.table.Items[p.list.find(changed)]
 	p.list.search.Reset()
 	m.popup = &p
-	m.scenario.Asset.Regulated = tags
+	m.setScenTags(p.list.field, tags)
 	m.syncViewport()
 	return m, m.persistCmd()
 }
 
 func (p tagPicker) view(m Model) string {
-	tags := m.scenario.Asset.Regulated
+	tags := scenTags(m.scenario, p.list.field)
 	noun := "tags"
 	if len(tags) == 1 {
 		noun = "tag"

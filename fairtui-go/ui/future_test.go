@@ -358,7 +358,7 @@ func TestRecordBeingSaved_SharesNoScenarioData(t *testing.T) {
 	m.loadRecord(stored)
 	saving := m.activeRecord()
 	m.toggleReadiness("0")
-	m.popup = newTagPicker(m)
+	m.popup = newTagPicker(m, scenRegulated)
 	m = press(m, "backspace", "SOX", "enter", "esc")
 	for name, rec := range map[string]store.Record{"stored": stored, "being saved": saving} {
 		if got := rec.Scenario; got.Readiness[0].OK != ok || got.Asset.Regulated[len(got.Asset.Regulated)-1] != tag {
